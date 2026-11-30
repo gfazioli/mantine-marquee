@@ -71,7 +71,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Pause on keyboard focus" note="With pauseOnHover, the loop also stops while a link or button inside has keyboard focus, so it does not scroll away from the user — core pauses on hover only" /></Table.Td>
+      <Table.Td><Cap title="Pause on keyboard focus" note="With pauseOnHover, keyboard focus on a link or button inside brings the loop back to where it starts, so the focused item is in view — core pauses on hover only" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
@@ -171,9 +171,12 @@ The `Marquee` component allows you to create a marquee effect with multiple item
 
 ## Pause on hover and focus
 
-`pauseOnHover` stops the loop while the pointer is over the marquee, and also while a link or a button inside it has keyboard focus,
-so a keyboard user can stop on an item instead of chasing it. Press <kbd>Tab</kbd> to move into the demo below.
-The pause is pure CSS (`:hover` and `:focus-visible`): it costs no re-render and works before hydration, in all three variants.
+`pauseOnHover` stops the loop while the pointer is over the marquee. While a link or a button inside it has keyboard focus,
+the copies go back to where they start, so a keyboard user lands on an item in view instead of chasing it. Press <kbd>Tab</kbd> to move into the demo below.
+Both are pure CSS (`:hover` and `:focus-visible`): they cost no re-render and work before hydration, in all three variants.
+
+Only the first copy of the children is reachable: the copies `repeat` adds are `aria-hidden` and `inert`, so a screen reader
+reads each item once and <kbd>Tab</kbd> stops on each link once.
 
 <Demo data={demos.pauseOnHover} />
 

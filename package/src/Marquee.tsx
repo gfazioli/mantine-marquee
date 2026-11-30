@@ -23,6 +23,17 @@ import classes from './Marquee.module.css';
 export type MarqueeVertical = boolean | Partial<Record<MantineBreakpoint, boolean>>;
 
 /**
+ * The copies after the first only make the loop: hidden from screen readers and out of the Tab
+ * order (`inert`), so each item is announced and reached once, in the first copy. React 19 renders
+ * `inert` from `true`; React 18 does not know the attribute, so it takes the empty string, which
+ * React 19 would read as false.
+ */
+const REPEAT_ATTRIBUTES = {
+  'aria-hidden': true,
+  inert: Number.parseInt(React.version, 10) >= 19 ? true : '',
+} as Record<string, unknown>;
+
+/**
  * Gap between the repeated copies: a `theme.spacing` key, a number (converted
  * to rem) or any CSS value, like `@mantine/core` Marquee, or a responsive
  * object of those, e.g. `{ base: 'xs', md: 'xl' }`.
@@ -141,10 +152,10 @@ export interface MarqueeBaseProps {
   orientation?: MarqueeOrientation;
 
   /**
-   * Pause the animation while the pointer is over the marquee, or while an
-   * element inside it has keyboard focus (`:focus-visible`), so a keyboard user
-   * can stop on a link. Driven by CSS: no re-render, and it works before
-   * hydration.
+   * Pause the animation while the pointer is over the marquee. While an element
+   * inside it has keyboard focus (`:focus-visible`) the copies go back to where
+   * they start, so the focused link, always in the first copy, is in view.
+   * Driven by CSS: no re-render, and it works before hydration.
    */
   pauseOnHover?: boolean;
 
@@ -402,6 +413,7 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
           <div
             key={`marquee-item-${repeat}-${resolvedGap}-${duration}-${i}`}
             {...groupProps}
+            {...(i > 0 ? REPEAT_ATTRIBUTES : undefined)}
             data-vertical={resolvedVertical || undefined}
           >
             {children}

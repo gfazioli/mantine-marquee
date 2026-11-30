@@ -418,6 +418,49 @@ describe('Marquee', () => {
     });
   });
 
+  describe('repeat copies', () => {
+    it('keeps the first copy accessible and hides the others from screen readers and Tab', () => {
+      const { container } = render(
+        <Marquee repeat={3}>
+          <a href="#news">News</a>
+        </Marquee>
+      );
+      const groups = Array.from(container.querySelectorAll('[data-orientation] > div > div'));
+      expect(groups).toHaveLength(3);
+      expect(groups[0]).not.toHaveAttribute('aria-hidden');
+      expect(groups[0]).not.toHaveAttribute('inert');
+      groups.slice(1).forEach((group) => {
+        expect(group).toHaveAttribute('aria-hidden', 'true');
+        expect(group).toHaveAttribute('inert');
+      });
+      // Every copy still renders the content, so the loop stays seamless
+      expect(container.querySelectorAll('a[href="#news"]')).toHaveLength(3);
+    });
+
+    it('hides the copies in the isometric variant too', () => {
+      const { container } = render(
+        <Marquee variant="isometric">
+          <a href="#news">News</a>
+        </Marquee>
+      );
+      const links = Array.from(container.querySelectorAll('a[href="#news"]'));
+      expect(links).toHaveLength(2);
+      expect(links[0].closest('[inert]')).toBeNull();
+      expect(links[1].closest('[aria-hidden="true"][inert]')).not.toBeNull();
+    });
+
+    it('leaves the circle variant alone: it has no copies', () => {
+      const { container } = render(
+        <Marquee variant="circle">
+          <a href="#a">A</a>
+          <a href="#b">B</a>
+        </Marquee>
+      );
+      expect(container.querySelectorAll('a')).toHaveLength(2);
+      expect(container.querySelector('[inert], [aria-hidden]')).toBeNull();
+    });
+  });
+
   describe('pauseOnHover', () => {
     it('leaves the pause to CSS: no inline play state, before or after hover', () => {
       const { container } = render(
