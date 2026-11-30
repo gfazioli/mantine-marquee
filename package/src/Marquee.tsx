@@ -63,7 +63,7 @@ function useCopiesOutOfTabOrder(content: HTMLDivElement | null) {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['tabindex', 'href'],
+      attributeFilter: ['tabindex', 'href', 'contenteditable', 'controls'],
     });
     return () => observer.disconnect();
   }, [content]);
