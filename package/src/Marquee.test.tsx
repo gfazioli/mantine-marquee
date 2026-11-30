@@ -1,5 +1,5 @@
 import { render, tests } from '@mantine-tests/core';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { Marquee, MarqueeProps, MarqueeStylesNames } from './Marquee';
 
@@ -428,9 +428,32 @@ describe('Marquee', () => {
       // Every copy still renders the content, so the loop stays seamless
       const links = Array.from(container.querySelectorAll('a[href="#news"]'));
       expect(links).toHaveLength(3);
-      expect(links[0].closest('[aria-hidden], [inert]')).toBeNull();
+      expect(links[0].closest('[aria-hidden]')).toBeNull();
+      expect(links[0]).not.toHaveAttribute('tabindex');
       links.slice(1).forEach((link) => {
-        expect(link.closest('[aria-hidden="true"][inert]')).not.toBeNull();
+        expect(link.closest('[aria-hidden="true"]')).not.toBeNull();
+        expect(link).toHaveAttribute('tabindex', '-1');
+        // Not inert: a copy scrolled into view still takes a click
+        expect(link.closest('[inert]')).toBeNull();
+      });
+    });
+
+    it('takes the copies of content added later out of the Tab order too', async () => {
+      const { container, rerender } = render(
+        <Marquee>
+          <span>Nothing to reach</span>
+        </Marquee>
+      );
+      rerender(
+        <Marquee>
+          <button type="button">Later</button>
+        </Marquee>
+      );
+      await waitFor(() => {
+        const buttons = container.querySelectorAll('button');
+        expect(buttons).toHaveLength(2);
+        expect(buttons[0]).not.toHaveAttribute('tabindex');
+        expect(buttons[1]).toHaveAttribute('tabindex', '-1');
       });
     });
 
@@ -442,8 +465,9 @@ describe('Marquee', () => {
       );
       const links = Array.from(container.querySelectorAll('a[href="#news"]'));
       expect(links).toHaveLength(2);
-      expect(links[0].closest('[inert]')).toBeNull();
-      expect(links[1].closest('[aria-hidden="true"][inert]')).not.toBeNull();
+      expect(links[0].closest('[aria-hidden]')).toBeNull();
+      expect(links[1].closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(links[1]).toHaveAttribute('tabindex', '-1');
     });
 
     it('leaves the circle variant alone: it has no copies', () => {
@@ -454,7 +478,7 @@ describe('Marquee', () => {
         </Marquee>
       );
       expect(container.querySelectorAll('a')).toHaveLength(2);
-      expect(container.querySelector('[inert], [aria-hidden]')).toBeNull();
+      expect(container.querySelector('[aria-hidden], [tabindex]')).toBeNull();
     });
   });
 

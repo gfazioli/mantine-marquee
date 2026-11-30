@@ -22,13 +22,52 @@ import classes from './Marquee.module.css';
 
 export type MarqueeVertical = boolean | Partial<Record<MantineBreakpoint, boolean>>;
 
+/** What the Tab key can reach, inside a copy: those leave the Tab order. */
+const COPY_FOCUSABLE = [
+  'a[href]',
+  'area[href]',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'iframe',
+  'summary',
+  'audio[controls]',
+  'video[controls]',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]',
+]
+  .map((selector) => `:scope > [aria-hidden] ${selector}`)
+  .join(', ');
+
 /**
- * The copies after the first only make the loop: hidden from screen readers and out of the Tab
- * order (`inert`), so each item is announced and reached once, in the first copy. React 19 renders
- * `inert` from `true`; React 18 does not know the attribute, so it takes the empty string, which
- * React 19 would read as false.
+ * The copies after the first only make the loop: `aria-hidden`, so a screen reader reads each item
+ * once, in the first copy, and their links and buttons out of the Tab order. Not `inert`: a copy
+ * scrolled into view must still take a click. Runs again as the content changes.
  */
-const INERT = (Number.parseInt(React.version, 10) >= 19 ? true : '') as boolean;
+function useCopiesOutOfTabOrder(content: HTMLDivElement | null) {
+  React.useEffect(() => {
+    if (!content) {
+      return undefined;
+    }
+    const unfocus = () =>
+      content.querySelectorAll(COPY_FOCUSABLE).forEach((element) => {
+        // Only when it changes, or the observer below would wake on its own write
+        if (element.getAttribute('tabindex') !== '-1') {
+          element.setAttribute('tabindex', '-1');
+        }
+      });
+    unfocus();
+    const observer = new MutationObserver(unfocus);
+    observer.observe(content, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['tabindex', 'href'],
+    });
+    return () => observer.disconnect();
+  }, [content]);
+}
 
 /**
  * Gap between the repeated copies: a `theme.spacing` key, a number (converted
@@ -149,9 +188,10 @@ export interface MarqueeBaseProps {
   orientation?: MarqueeOrientation;
 
   /**
-   * Pause the animation while the pointer is over the marquee. While an element
-   * inside it has keyboard focus (`:focus-visible`) the copies go back to where
-   * they start, so the focused link, always in the first copy, is in view.
+   * Pause the animation while the pointer is over the marquee, or while an
+   * element inside it has keyboard focus (`:focus-visible`). On keyboard focus
+   * the copies also go back to where they start, so the focused link, always in
+   * the first copy, is in view.
    * Driven by CSS: no re-render, and it works before hydration.
    */
   pauseOnHover?: boolean;
@@ -369,6 +409,9 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
 
   const fadeShape = resolveFadeEdges(fadeEdges);
 
+  const [content, setContent] = React.useState<HTMLDivElement | null>(null);
+  useCopiesOutOfTabOrder(content);
+
   const resolvedVertical =
     useMatches<boolean | undefined>(
       typeof vertical === 'object' && vertical !== null ? vertical : { base: !!vertical }
@@ -405,13 +448,12 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
   const renderLoop = () => {
     const groupProps = getStyles('group');
     return (
-      <Box {...getStyles('content')}>
+      <Box {...getStyles('content')} ref={setContent}>
         {Array.from({ length: Math.max(repeat ?? 2, 2) }, (_, i) => (
           <div
             key={`marquee-item-${repeat}-${resolvedGap}-${duration}-${i}`}
             {...groupProps}
             aria-hidden={i > 0 || undefined}
-            inert={i > 0 ? INERT : undefined}
             data-vertical={resolvedVertical || undefined}
           >
             {children}
