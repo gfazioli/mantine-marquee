@@ -24,16 +24,18 @@
   overflow: hidden;
 }
 
-/* pauseOnHover: the pointer pauses the loop where it is. */
-.root[data-pause-on-hover]:hover {
+/* pauseOnHover: pause on hover, and while a descendant has keyboard focus.
+   :focus-visible, not :focus-within, so a mouse click on a link does not leave
+   the strip paused once the pointer has gone. :where() takes a forgiving
+   selector list: an engine without :has() drops that branch and keeps :hover. */
+.root[data-pause-on-hover]:where(:hover, :has(:focus-visible)) {
   --marquee-play-state: paused;
 }
 
-/* Keyboard focus can land only in the first copy (the others are inert), and
-   the loop may have carried that copy out of view: the copies go back to where
-   they start, which shows the focused link. :focus-visible, not :focus-within,
-   so a mouse click on a link does not stop the strip once the pointer has gone.
-   An engine without :has() drops this rule and keeps the hover pause. */
+/* Keyboard focus can land only in the first copy (the others are out of the
+   Tab order), and the loop may have carried that copy out of view: the copies
+   go back to where they start, which shows the focused link. The circle
+   variant has no copies, and pauses. */
 .root[data-pause-on-hover]:has(:focus-visible) .group {
   animation-name: none;
 }

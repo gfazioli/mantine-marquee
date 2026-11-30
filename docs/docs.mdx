@@ -171,12 +171,13 @@ The `Marquee` component allows you to create a marquee effect with multiple item
 
 ## Pause on hover and focus
 
-`pauseOnHover` stops the loop while the pointer is over the marquee. While a link or a button inside it has keyboard focus,
-the copies go back to where they start, so a keyboard user lands on an item in view instead of chasing it. Press <kbd>Tab</kbd> to move into the demo below.
+`pauseOnHover` stops the loop while the pointer is over the marquee, and also while a link or a button inside it has keyboard focus:
+then the copies go back to where they start, so a keyboard user lands on an item in view instead of chasing it. Press <kbd>Tab</kbd> to move into the demo below.
 Both are pure CSS (`:hover` and `:focus-visible`): they cost no re-render and work before hydration, in all three variants.
 
-Only the first copy of the children is reachable: the copies `repeat` adds are `aria-hidden` and `inert`, so a screen reader
-reads each item once and <kbd>Tab</kbd> stops on each link once.
+Only the first copy of the children is reachable from the keyboard: the copies `repeat` adds are `aria-hidden` and their links
+and buttons leave the Tab order, so a screen reader reads each item once and <kbd>Tab</kbd> stops on each link once. A copy
+scrolled into view still takes a click.
 
 <Demo data={demos.pauseOnHover} />
 
