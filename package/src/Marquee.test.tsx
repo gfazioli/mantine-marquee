@@ -425,16 +425,13 @@ describe('Marquee', () => {
           <a href="#news">News</a>
         </Marquee>
       );
-      const groups = Array.from(container.querySelectorAll('[data-orientation] > div > div'));
-      expect(groups).toHaveLength(3);
-      expect(groups[0]).not.toHaveAttribute('aria-hidden');
-      expect(groups[0]).not.toHaveAttribute('inert');
-      groups.slice(1).forEach((group) => {
-        expect(group).toHaveAttribute('aria-hidden', 'true');
-        expect(group).toHaveAttribute('inert');
-      });
       // Every copy still renders the content, so the loop stays seamless
-      expect(container.querySelectorAll('a[href="#news"]')).toHaveLength(3);
+      const links = Array.from(container.querySelectorAll('a[href="#news"]'));
+      expect(links).toHaveLength(3);
+      expect(links[0].closest('[aria-hidden], [inert]')).toBeNull();
+      links.slice(1).forEach((link) => {
+        expect(link.closest('[aria-hidden="true"][inert]')).not.toBeNull();
+      });
     });
 
     it('hides the copies in the isometric variant too', () => {
