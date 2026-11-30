@@ -28,10 +28,7 @@ export type MarqueeVertical = boolean | Partial<Record<MantineBreakpoint, boolea
  * `inert` from `true`; React 18 does not know the attribute, so it takes the empty string, which
  * React 19 would read as false.
  */
-const REPEAT_ATTRIBUTES = {
-  'aria-hidden': true,
-  inert: Number.parseInt(React.version, 10) >= 19 ? true : '',
-} as Record<string, unknown>;
+const INERT = (Number.parseInt(React.version, 10) >= 19 ? true : '') as boolean;
 
 /**
  * Gap between the repeated copies: a `theme.spacing` key, a number (converted
@@ -413,7 +410,8 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
           <div
             key={`marquee-item-${repeat}-${resolvedGap}-${duration}-${i}`}
             {...groupProps}
-            {...(i > 0 ? REPEAT_ATTRIBUTES : undefined)}
+            aria-hidden={i > 0 || undefined}
+            inert={i > 0 ? INERT : undefined}
             data-vertical={resolvedVertical || undefined}
           >
             {children}
