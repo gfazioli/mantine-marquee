@@ -1,0 +1,18 @@
+self.__BUILD_MANIFEST = {
+  "/": [
+    "static/chunks/1vnhz24a3tqcs.js"
+  ],
+  "/_error": [
+    "static/chunks/3m58q1cynvyx0.js"
+  ],
+  "__rewrites": {
+    "afterFiles": [],
+    "beforeFiles": [],
+    "fallback": []
+  },
+  "sortedPages": [
+    "/",
+    "/_app",
+    "/_error"
+  ]
+};self.__TURBOPACK_PAGE_BOOTSTRAP = {"/":{"otherChunks":["static/chunks/2bck9-g08u29l.js","static/chunks/3e69ccw8u5j6k.js","static/chunks/1r63qhopdyakp.js","static/chunks/3dqcxe8vv_ako.js","static/chunks/2bi0jv85yyekw.css"],"runtimeModuleIds":[10783,46588]},"/_app":{"otherChunks":["static/chunks/1t52tgxjffna7.js","static/chunks/1qorymydz7u5r.js","static/chunks/2pggz_69pgs6n.js","static/chunks/1r63qhopdyakp.js","static/chunks/3e69ccw8u5j6k.js","static/chunks/0a6yfe6o_e_za.css","static/chunks/2y0avmd1pr4f2.css","static/chunks/2bi0jv85yyekw.css"],"runtimeModuleIds":[10783,50979]},"/_error":{"otherChunks":["static/chunks/3ni45o7zg0f8s.js","static/chunks/1r63qhopdyakp.js","static/chunks/3e69ccw8u5j6k.js"],"runtimeModuleIds":[10783,80184]}};self.__TURBOPACK_CHUNK_LOADING_GLOBAL = "TURBOPACK";self.__BUILD_MANIFEST_CB && self.__BUILD_MANIFEST_CB()
