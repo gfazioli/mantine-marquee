@@ -272,8 +272,12 @@
   flex-direction: var(--marquee-direction);
 }
 
+/* flex-shrink: 0, as in core: a copy is a flex item of .content, and would
+   otherwise shrink to its children's minimum width in a narrow marquee,
+   collapsing Badges to dots and wrapping text onto two lines. */
 .group {
   display: flex;
+  flex-shrink: 0;
   justify-content: flex-start;
   gap: var(--marquee-gap);
   animation: marquee var(--marquee-duration) linear infinite;

@@ -59,6 +59,7 @@ The `varsResolver` only receives raw props and cannot call hooks, which is why t
 The marquee loop clones `children` into `repeat` wrapper `<div>`s (the `group` selector) inside one holder (the `content` selector), all sharing the same CSS keyframe. `content` and `group` are core's selector names, reached through `getStyles` so `classNames`, `styles` and `attributes` apply; vertical is a `data-vertical` attribute on each group, not a class, so nested marquees cannot inherit it. Each clone translates by `translateX(calc(-100% - var(--marquee-gap)))`, exactly the distance to the next clone, making the loop geometrically seamless.
 
 Key CSS decisions:
+- `flex-shrink: 0` on `.group`, as in core — each copy is a flex item of `.content`; without it a marquee narrower than one copy shrinks every copy to its children's minimum width (Badges collapse to dots, wrapping text goes onto two lines; #70). A test pins it from the stylesheet source.
 - `will-change: transform` on `.group` — promotes each clone to a GPU compositor layer, preventing frame drops.
 - `backface-visibility: hidden` — prevents flickering on Safari/iOS during animation loop reset.
 - `overflow: hidden` only on `.root`, not `.content` — having it on both creates an extra stacking context that interferes with GPU layer compositing.
