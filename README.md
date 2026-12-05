@@ -1,6 +1,6 @@
 # Mantine Marquee Component
 
-<img alt="Mantine Marquee" src="https://github.com/gfazioli/mantine-marquee/blob/master/logo.jpeg" />
+<img alt="Mantine Marquee" src="https://mantine-extensions.vercel.app/images/mantine-marquee.jpeg" />
 
 <div align="center">
   
@@ -106,6 +106,3 @@ Open source thrives when those who benefit can give back—even a small monthly 
 Your help truly matters.
 
 💚 [Become a sponsor](https://github.com/sponsors/gfazioli?o=esc) today and help me keep this project reliable, up‑to‑date, and growing for everyone.
-
----
-https://github.com/user-attachments/assets/285cdda3-cd62-46a3-b028-816c34217530
