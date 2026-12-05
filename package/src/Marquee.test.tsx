@@ -2,6 +2,8 @@ import { render, tests } from '@mantine-tests/core';
 import { fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { Marquee, MarqueeProps, MarqueeStylesNames } from './Marquee';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const rootStyle = (container: HTMLElement) =>
   (container.querySelector('[data-orientation]') as HTMLElement).getAttribute('style') || '';
@@ -594,5 +596,24 @@ describe('Marquee', () => {
     it('exposes varsResolver as a static property', () => {
       expect(typeof Marquee.varsResolver).toBe('function');
     });
+  });
+});
+
+/**
+ * jsdom has no layout and the CSS module is mocked, so these read the stylesheet source: they pin
+ * the rule, not its effect, which was measured in a real browser (issue #70).
+ */
+describe('Marquee.module.css', () => {
+  const css = readFileSync(join(__dirname, 'Marquee.module.css'), 'utf-8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    ''
+  );
+
+  it('keeps every copy at its natural size: the group never shrinks as a flex item', () => {
+    // The body of the rule written for exactly `.group`
+    const group = css.match(/^\.group\s*\{([^}]*)\}/m)![1];
+    expect(group).toMatch(/flex-shrink:\s*0\s*;/);
+    // and no other rule (vertical, reduced motion, a variant) sets it back
+    expect(css.match(/flex-shrink:[^;]*/g)).toEqual(['flex-shrink: 0']);
   });
 });
