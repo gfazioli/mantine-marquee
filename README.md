@@ -44,6 +44,12 @@ The component fits neatly into layouts with explicit width/height and Mantine sp
 > → [Demo and Documentation](https://gfazioli.github.io/mantine-marquee/) → [More Mantine Components](https://mantine-extensions.vercel.app/)
 
 
+## Video tutorial
+
+[![Add a scrolling logo strip to your page | Mantine Extensions Tutorial 14](https://i.ytimg.com/vi/q2EPWOfFQ_Q/maxresdefault.jpg)](https://www.youtube.com/watch?v=q2EPWOfFQ_Q)
+
+**Add a scrolling logo strip to your page** (2:13): install Marquee, wrap a row of logos in it, set its pace with duration and its space with gap, soften both ends with fadeEdges, stop it under the pointer and on keyboard focus with pauseOnHover, turn it vertical for two columns of reviews with one in reverse, and lay it on a tilted plane or a ring. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Installation
 
 ```sh

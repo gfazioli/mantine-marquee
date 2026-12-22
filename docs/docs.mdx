@@ -1,6 +1,7 @@
 import { Table, Text } from '@mantine/core';
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { InstallScript } from './components/InstallScript/InstallScript';
+import { Tutorial } from './components/Tutorial/Tutorial';
 import * as demos from './demos';
 
 > **Upgrading from v4?** v5 resolves `gap` through `theme.spacing`, like core. See the [Upgrade guide](?t=migrations) for the size table and the other breaking changes.
@@ -110,6 +111,18 @@ export const Cap = ({ title, note }) => (
 The `Marquee` component allows you to create a marquee effect with any content.
 
 <Demo data={demos.configurator} />
+
+## Video tutorial
+
+<Tutorial
+  n={14}
+  id="q2EPWOfFQ_Q"
+  title="Add a scrolling logo strip to your page"
+  summary="Install Marquee, wrap a row of logos in it, set its pace with duration and its space with gap, soften both ends with fadeEdges, stop it under the pointer and on keyboard focus with pauseOnHover, turn it vertical for two columns of reviews with one in reverse, and lay it on a tilted plane or a ring."
+  version="5.0.12"
+  seconds={132.4}
+  published="2026-12-22"
+/>
 
 ## Fade edges
 
