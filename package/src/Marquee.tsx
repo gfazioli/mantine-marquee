@@ -161,7 +161,8 @@ export type MarqueeCssVariables = {
     | '--marquee-skew'
     | '--marquee-fade-angle'
     | '--marquee-radius-x'
-    | '--marquee-radius-y';
+    | '--marquee-radius-y'
+    | '--marquee-ring-min-height';
 };
 
 export interface MarqueeBaseProps {
@@ -259,7 +260,8 @@ export interface MarqueeBaseProps {
   /**
    * Ring radius in pixels for the `circle` variant. A single number makes a
    * circular ring; a `[rx, ry]` tuple makes an ellipse (`rx` = horizontal
-   * radius, `ry` = depth radius). Ignored by other variants.
+   * radius, `ry` = depth radius) that keeps its shape while the items travel
+   * along it. Ignored by other variants.
    * @default 200
    */
   radius?: MarqueeRadius;
@@ -326,6 +328,7 @@ const varsResolver = createVarsResolver<MarqueeFactory>(
       skew,
       radius,
       variant,
+      h,
     }
   ) => {
     const { single, x, y } = resolveFadeEdgeSize(fadeEdgesSize);
@@ -356,6 +359,7 @@ const varsResolver = createVarsResolver<MarqueeFactory>(
         '--marquee-fade-angle': `${fadeAngle}deg`,
         '--marquee-radius-x': `${ringRadius.x}px`,
         '--marquee-radius-y': `${ringRadius.y}px`,
+        '--marquee-ring-min-height': h === undefined ? `${2 * ringRadius.y}px` : '0px',
       },
     };
   }
@@ -403,11 +407,25 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
     attributes,
     children,
     className,
+    onBlur,
 
     ...others
   } = props;
 
   const fadeShape = resolveFadeEdges(fadeEdges);
+  const ringRadius = resolveRadius(radius);
+
+  // To show a focused item the browser scrolls the root, and nothing would scroll it back:
+  // the strip would run on with that offset. Not while the focus moves inside the strip, nor
+  // when the window loses it (the item is still the document's active element).
+  const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    onBlur?.(event);
+    const root = event.currentTarget;
+    if (!root.contains(event.relatedTarget) && !root.contains(root.ownerDocument.activeElement)) {
+      root.scrollLeft = 0;
+      root.scrollTop = 0;
+    }
+  };
 
   const [content, setContent] = React.useState<HTMLDivElement | null>(null);
   useCopiesOutOfTabOrder(content);
@@ -498,6 +516,7 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
     <Box
       {...getStyles('root')}
       {...others}
+      onBlur={handleBlur}
       // Written after `...others`, not through `mod` (which Box spreads before
       // the remaining props): the state the CSS reads must come from the props.
       data-variant={variant === 'default' ? undefined : variant}
@@ -507,6 +526,7 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
       data-orientation={resolvedVertical ? 'vertical' : 'horizontal'}
       data-reverse={reverse || undefined}
       data-pause-on-hover={pauseOnHover || undefined}
+      data-ellipse={(variant === 'circle' && ringRadius.x !== ringRadius.y) || undefined}
     >
       {variant === 'isometric' ? (
         <Box {...getStyles('stage')}>

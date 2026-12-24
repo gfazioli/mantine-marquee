@@ -65,6 +65,12 @@ Key CSS decisions:
 - `overflow: hidden` only on `.root`, not `.content` — having it on both creates an extra stacking context that interferes with GPU layer compositing.
 - The CSS keyframe + `transform` approach runs entirely on the GPU compositor thread without touching layout or paint.
 
+### Right to left, focus scroll, uneven ring
+- `.root:dir(rtl)` flips `--_sign`, which the horizontal keyframe multiplies: right to left the copies overflow on the left, so a loop moving left empties the box (#69; core 9 does). `:dir()`, not `[dir='rtl']` or `@mixin rtl`, so a left-to-right strip inside a right-to-left page keeps its way.
+- The root is `overflow: hidden`, which the browser still scrolls to show a focused item. `onBlur` puts `scrollLeft`/`scrollTop` back to 0 once the focus leaves the strip, but not on a window blur, when the item is still `document.activeElement` (#76). Do not switch to `overflow: clip`: it cannot be scrolled, so a focused item out of view would stay there.
+- Two different radii set `data-ellipse`: the ring stands still and each `.item` runs `marquee-ellipse`, five transform functions whose angles are all linear in time (an ellipse as two opposite circles, of radius `(rx + ry) / 2` and `(rx - ry) / 2`), so two keyframes are exact and stay on the compositor (#77). Equal radii keep the one-layer `.ring` rotation.
+- Playwright's headless WebKit flattens `preserve-3d` in its screenshots: compare `getBoundingClientRect()` across engines, not pictures.
+
 ### Responsive `vertical` prop
 `vertical` accepts `boolean | Partial<Record<MantineBreakpoint, boolean>>` (exported as `MarqueeVertical`). `useMatches` is always called (React hooks rules). A plain boolean is wrapped as `{ base: bool }` (no-op for `useMatches`). The resolved boolean is stored as `resolvedVertical` and used for `data-vertical` (on the root and on each group), `data-orientation`, and the `--marquee-direction` inline style.
 

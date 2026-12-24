@@ -16,12 +16,22 @@
   /* paused by the rule below — never set inline, so CSS alone drives it */
   --marquee-play-state: running;
 
+  /* 1 or -1: which way a horizontal loop translates, set by the rule below */
+  --_sign: 1;
+
   position: relative;
   display: flex;
   height: 100%;
   width: 100%;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* Right to left, the copies overflow on the left: a loop that moved left would take
+   them away from the box and leave it blank (#69). :dir(), not [dir='rtl'], so a
+   left-to-right strip in a right-to-left page keeps its own way. */
+.root:dir(rtl) {
+  --_sign: -1;
 }
 
 /* pauseOnHover: pause on hover, and while a descendant has keyboard focus.
@@ -34,7 +44,9 @@
 
 /* Keyboard focus can land only in the first copy (the others are out of the
    Tab order), and the loop may have carried that copy out of view: the copies
-   go back to where they start, which shows the focused link. The circle
+   go back to where they start, which shows the focused link. One further along
+   than the box is wide is reached by the browser scrolling the root, and the
+   root scrolls back when the focus leaves (onBlur in Marquee.tsx). The circle
    variant has no copies, and pauses. */
 .root[data-pause-on-hover]:has(:focus-visible) .group {
   animation-name: none;
@@ -200,6 +212,9 @@
    The viewing tilt lives on the STATIC .tilt wrapper (so dragging it updates
    live and `tilt` can be negative to view from below); the .ring keyframe is a
    pure rotateY(0 → 360deg) — GPU-composited and perfectly seamless (360 ≡ 0).
+
+   With two different radii (data-ellipse) a turning ring would turn the ellipse
+   itself, so the ring stands still and each item travels along it instead.
    ============================================================ */
 
 @keyframes marquee-ring {
@@ -214,15 +229,38 @@
   }
 }
 
+/* An ellipse is the sum of two circles run in opposite directions: one of radius
+   (rx + ry) / 2 and one of radius (rx - ry) / 2. The first two functions are the
+   former, the next two the latter, and the last turns the item to face outward.
+   Every angle is linear in time, so two keyframes give the exact path, and it is
+   a transform alone: it stays on the compositor. */
+@keyframes marquee-ellipse {
+  from {
+    transform: rotateY(var(--marquee-theta)) translateZ(var(--_mean-radius))
+      rotateY(calc(-2 * var(--marquee-theta))) translateZ(var(--_radius-drift))
+      rotateY(calc(2 * var(--marquee-theta)));
+  }
+
+  to {
+    transform: rotateY(calc(var(--marquee-theta) - 360deg)) translateZ(var(--_mean-radius))
+      rotateY(calc(-2 * var(--marquee-theta) + 720deg)) translateZ(var(--_radius-drift))
+      rotateY(calc(2 * var(--marquee-theta) - 720deg));
+  }
+}
+
 .root[data-variant='circle'] {
-  /* the ring's items are absolutely positioned (zero intrinsic height) — give
-     the box a sensible floor so an unsized <Marquee variant="circle"> still
-     shows. Set an explicit height/`mih` for full control. */
-  min-height: calc(2 * var(--marquee-radius-y, 200px));
+  /* the ring's items are absolutely positioned (zero intrinsic height), so an
+     unsized <Marquee variant="circle"> gets a floor of twice the depth radius.
+     The `h` prop takes the floor away; a height set in a style or a class needs
+     its own min-height. */
+  min-height: var(--marquee-ring-min-height, 400px);
 }
 
 .root[data-variant='circle'] .stage {
   position: relative;
+  /* fills the floor of an unsized root too, where height: 100% has nothing to refer to
+     and left the ring centred on the top edge, half of it cut */
+  flex: 1;
   height: 100%;
   width: 100%;
   perspective: var(--marquee-perspective, 800px);
@@ -265,6 +303,21 @@
   backface-visibility: visible;
 }
 
+.root[data-ellipse] .ring {
+  animation: none;
+  will-change: auto;
+}
+
+.root[data-ellipse] .item {
+  --_mean-radius: calc((var(--marquee-radius-x) + var(--marquee-radius-y)) / 2);
+  --_radius-drift: calc((var(--marquee-radius-y) - var(--marquee-radius-x)) / 2);
+
+  animation: marquee-ellipse var(--marquee-duration) linear infinite;
+  animation-direction: var(--marquee-animation-direction, normal);
+  animation-play-state: var(--marquee-play-state, running);
+  will-change: transform;
+}
+
 .content {
   display: flex;
   padding: 0;
@@ -300,7 +353,7 @@
   }
 
   to {
-    transform: translateX(calc(-100% - var(--marquee-gap)));
+    transform: translateX(calc((-100% - var(--marquee-gap)) * var(--_sign)));
   }
 }
 
@@ -318,7 +371,8 @@
    transition) so the marquee renders as a static, legible arrangement. */
 @media (prefers-reduced-motion: reduce) {
   .group,
-  .root[data-variant='circle'] .ring {
+  .root[data-variant='circle'] .ring,
+  .root[data-ellipse] .item {
     animation: none;
   }
 
