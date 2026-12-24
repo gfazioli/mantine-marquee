@@ -383,7 +383,7 @@ const varsResolver = createVarsResolver<MarqueeFactory>(
         '--marquee-fade-angle': `${fadeAngle}deg`,
         '--marquee-radius-x': `${ringRadius.x}px`,
         '--marquee-radius-y': `${ringRadius.y}px`,
-        '--marquee-ring-min-height': h === undefined ? `${2 * ringRadius.y}px` : '0px',
+        '--marquee-ring-min-height': h === undefined ? undefined : '0px',
       },
     };
   }
@@ -443,7 +443,7 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
   // the strip would run on with that offset. Not while the focus moves inside the strip, nor
   // when the window loses it (the item is still the document's active element).
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
-    onBlur?.(event);
+    (onBlur ?? rootProps.onBlur)?.(event);
     const root = event.currentTarget;
     const scrollBack = () => {
       if (!root.contains(root.ownerDocument.activeElement)) {
@@ -561,9 +561,12 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
     );
   };
 
+  // Any, because `attributes` may bring in more than a class and a style, such as an onBlur
+  const rootProps: Record<string, any> = getStyles('root');
+
   return (
     <Box
-      {...getStyles('root')}
+      {...rootProps}
       {...others}
       onBlur={handleBlur}
       // Written after `...others`, not through `mod` (which Box spreads before

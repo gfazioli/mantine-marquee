@@ -230,7 +230,7 @@
 }
 
 /* An ellipse is the sum of two circles run in opposite directions: one of radius
-   (rx + ry) / 2 and one of radius (rx - ry) / 2. The first two functions are the
+   (rx + ry) / 2 and one of radius (ry - rx) / 2. The first two functions are the
    former, the next two the latter, and the last turns the item to face outward.
    Every angle is linear in time, so two keyframes give the exact path, and it is
    a transform alone: it stays on the compositor. */
@@ -253,7 +253,7 @@
      unsized <Marquee variant="circle"> gets a floor of twice the depth radius.
      The `h` prop takes the floor away; a height set in a style or a class needs
      its own min-height. */
-  min-height: var(--marquee-ring-min-height, 400px);
+  min-height: var(--marquee-ring-min-height, calc(2 * var(--marquee-radius-y, 200px)));
 }
 
 .root[data-variant='circle'] .stage {

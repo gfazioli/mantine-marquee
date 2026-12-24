@@ -310,7 +310,7 @@ describe('Marquee', () => {
     });
   });
 
-  it('gives the ring a floor of twice the depth radius, and none when h is set', () => {
+  it('takes the floor of the ring away when h is set, and leaves it to the stylesheet otherwise', () => {
     const floor = (props: MarqueeProps) =>
       rootStyle(
         render(
@@ -318,10 +318,10 @@ describe('Marquee', () => {
             <div>Test</div>
           </Marquee>
         ).container
-      ).match(/--marquee-ring-min-height:\s*([^;]+)/)![1];
+      ).match(/--marquee-ring-min-height:\s*([^;]+)/)?.[1];
 
-    expect(floor({})).toBe('240px');
-    expect(floor({ mih: 100 })).toBe('240px');
+    expect(floor({})).toBeUndefined();
+    expect(floor({ mih: 100 })).toBeUndefined();
     expect(floor({ h: 150 })).toBe('0px');
     expect(floor({ h: { base: 150, sm: 300 } })).toBe('0px');
   });
@@ -629,6 +629,14 @@ describe('Marquee', () => {
       expect(onBlur).toHaveBeenCalledTimes(1);
     });
 
+    it('calls an onBlur that comes with the attributes of the root', () => {
+      const onBlur = jest.fn();
+      const { outside, scroll } = setup({ attributes: { root: { onBlur } } });
+      outside.focus();
+      expect(scroll()).toEqual([0, 0]);
+      expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+
     it('stays where it is while the focus moves inside the strip', () => {
       const { two, scroll } = setup();
       two.focus();
@@ -776,6 +784,12 @@ describe('Marquee.module.css', () => {
   it('runs the horizontal loop the other way right to left, wherever the direction comes from', () => {
     expect(css).toMatch(/\.root:dir\(rtl\)\s*\{\s*--_sign:\s*-1;/);
     expect(css).toMatch(/translateX\(calc\(\(-100% - var\(--marquee-gap\)\) \* var\(--_sign\)\)\)/);
+  });
+
+  it('gives an unsized ring a floor of twice its depth radius', () => {
+    expect(css).toMatch(
+      /min-height:\s*var\(--marquee-ring-min-height,\s*calc\(2 \* var\(--marquee-radius-y, 200px\)\)\)/
+    );
   });
 
   it('gives the ring a height of its own, for an h with nothing to be a percentage of', () => {
