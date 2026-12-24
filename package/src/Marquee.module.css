@@ -267,6 +267,15 @@
   perspective-origin: 50% 50%;
 }
 
+/* The ring's own height, for an `h` that asks for the content's or has nothing to be a
+   percentage of (auto, 100% in a parent with no height). It never exceeds a box that has one. */
+.root[data-variant='circle'] .stage::before {
+  content: '';
+  display: block;
+  height: calc(2 * var(--marquee-radius-y, 200px));
+  max-height: 100%;
+}
+
 .root[data-variant='circle'] .tilt {
   position: absolute;
   inset: 0;
