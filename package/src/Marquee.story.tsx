@@ -1,5 +1,5 @@
-import { Box, Stack } from '@mantine/core';
-import React from 'react';
+import { Badge, Box, Button, Group, Stack } from '@mantine/core';
+import React, { useState } from 'react';
 import { Marquee, MarqueeProps } from './Marquee';
 
 export default {
@@ -437,6 +437,28 @@ export function CircleEllipse(props: MarqueeProps) {
   );
 }
 
+/** Add an item and move the last one first: the gaps stay even */
+export function CircleEllipseChanges(props: MarqueeProps) {
+  const [names, setNames] = useState(['One', 'Two', 'Three', 'Four', 'Five', 'Six']);
+  return (
+    <Stack>
+      <Marquee {...props} variant="circle" radius={[270, 135]} h={340}>
+        {names.map((name) => (
+          <Badge key={name}>{name}</Badge>
+        ))}
+      </Marquee>
+      <Group>
+        <Button onClick={() => setNames((list) => [...list, `Item ${list.length + 1}`])}>
+          Add
+        </Button>
+        <Button onClick={() => setNames((list) => [list.at(-1)!, ...list.slice(0, -1)])}>
+          Last first
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
 /** `h` is the height of the ring's box, whatever the radius; without it the ring still shows (#79) */
 export function CircleHeights(props: MarqueeProps) {
   return (
@@ -447,6 +469,18 @@ export function CircleHeights(props: MarqueeProps) {
       <Marquee {...props} variant="circle" radius={150} bg="gray.1">
         {ringItems}
       </Marquee>
+      {(['100%', '50%', 'auto'] as const).map((h) => (
+        <div key={h} data-parent="no-height">
+          <Marquee {...props} variant="circle" radius={150} h={h} bg="gray.1">
+            {ringItems}
+          </Marquee>
+        </div>
+      ))}
+      <div data-parent="120px" style={{ height: 120 }}>
+        <Marquee {...props} variant="circle" radius={150} h="100%" bg="gray.1">
+          {ringItems}
+        </Marquee>
+      </div>
     </Stack>
   );
 }

@@ -17,6 +17,7 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import React from 'react';
 import classes from './Marquee.module.css';
 
@@ -67,6 +68,29 @@ function useCopiesOutOfTabOrder(content: HTMLDivElement | null) {
     });
     return () => observer.disconnect();
   }, [content]);
+}
+
+/**
+ * In an uneven ring every item has its own animation, and one that is added, or moved in the list,
+ * starts it again from the first frame: out of step with the rest, and on top of another item.
+ * Each change of `order` puts them all back on the clock of the one that has run the longest.
+ */
+function useItemsInStep(ring: HTMLDivElement | null, order: string) {
+  useIsomorphicEffect(() => {
+    const animations = Array.from(ring?.children ?? []).flatMap(
+      (item) => item.getAnimations?.() ?? []
+    );
+    const elapsed = (animation: Animation) => Number(animation.currentTime ?? 0);
+    const [clock] = [...animations].sort((a, b) => elapsed(b) - elapsed(a));
+    animations.forEach((animation) => {
+      // The start time is exact, but there is none while the ring is paused
+      if (clock.startTime !== null && animation.playState === 'running') {
+        animation.startTime = clock.startTime;
+      } else {
+        animation.currentTime = clock.currentTime;
+      }
+    });
+  }, [ring, order]);
 }
 
 /**
@@ -421,14 +445,38 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     onBlur?.(event);
     const root = event.currentTarget;
-    if (!root.contains(event.relatedTarget) && !root.contains(root.ownerDocument.activeElement)) {
-      root.scrollLeft = 0;
-      root.scrollTop = 0;
+    const scrollBack = () => {
+      if (!root.contains(root.ownerDocument.activeElement)) {
+        root.scrollLeft = 0;
+        root.scrollTop = 0;
+      }
+    };
+    if (root.contains(event.relatedTarget)) {
+      return;
+    }
+    if (root.matches(':active')) {
+      // Safari does not focus a link that is clicked. Pressed on one, the strip waits for the
+      // click: moved now, it would take the link away from under the pointer.
+      root.ownerDocument.addEventListener('pointerup', () => setTimeout(scrollBack), {
+        once: true,
+      });
+    } else {
+      scrollBack();
     }
   };
 
   const [content, setContent] = React.useState<HTMLDivElement | null>(null);
   useCopiesOutOfTabOrder(content);
+
+  const isEllipse = variant === 'circle' && ringRadius.x !== ringRadius.y;
+  const ringItems = (variant === 'circle' ? React.Children.toArray(children) : []).map(
+    (child, index) => ({
+      key: (React.isValidElement(child) && child.key) || `marquee-ring-item-${index}`,
+      child,
+    })
+  );
+  const [ring, setRing] = React.useState<HTMLDivElement | null>(null);
+  useItemsInStep(isEllipse ? ring : null, ringItems.map(({ key }) => key).join());
 
   const resolvedVertical =
     useMatches<boolean | undefined>(
@@ -492,14 +540,15 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
         <div {...getStyles('tilt')}>
           <div
             {...ringStyles}
+            ref={setRing}
             style={{
               ...ringStyles.style,
               ['--marquee-count' as any]: React.Children.count(children),
             }}
           >
-            {React.Children.toArray(children).map((child, index) => (
+            {ringItems.map(({ key, child }, index) => (
               <div
-                key={(React.isValidElement(child) && child.key) || `marquee-ring-item-${index}`}
+                key={key}
                 {...itemStyles}
                 style={{ ...itemStyles.style, ['--marquee-index' as any]: index }}
               >
@@ -526,7 +575,7 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
       data-orientation={resolvedVertical ? 'vertical' : 'horizontal'}
       data-reverse={reverse || undefined}
       data-pause-on-hover={pauseOnHover || undefined}
-      data-ellipse={(variant === 'circle' && ringRadius.x !== ringRadius.y) || undefined}
+      data-ellipse={isEllipse || undefined}
     >
       {variant === 'isometric' ? (
         <Box {...getStyles('stage')}>

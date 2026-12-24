@@ -256,6 +256,60 @@ describe('Marquee', () => {
     expect(ellipse({ radius: [270, 135] })).toBe(false);
   });
 
+  // An item that is added or moved starts its animation again. jsdom has no animations: the clocks
+  // are written by hand, and the browsers' own part is checked on the CircleEllipseChanges story.
+  describe('keeps the items of an uneven ring in step', () => {
+    const clocks = new Map<string, any>();
+    const list = (names: string[], radius: MarqueeProps['radius'] = [270, 135]) => (
+      <Marquee variant="circle" radius={radius}>
+        {names.map((name) => (
+          <span key={name}>{name}</span>
+        ))}
+      </Marquee>
+    );
+
+    beforeEach(() => {
+      (Element.prototype as any).getAnimations = function getAnimations(this: Element) {
+        return [clocks.get(this.textContent!)];
+      };
+    });
+
+    afterEach(() => {
+      delete (Element.prototype as any).getAnimations;
+      clocks.clear();
+    });
+
+    it('puts a late item on the start time of the oldest', () => {
+      clocks.set('a', { playState: 'running', startTime: 100, currentTime: 1500 });
+      clocks.set('b', { playState: 'running', startTime: 100, currentTime: 1500 });
+      const { rerender } = render(list(['a', 'b']));
+
+      clocks.set('c', { playState: 'running', startTime: null, currentTime: 0 });
+      rerender(list(['a', 'b', 'c']));
+      expect(clocks.get('c').startTime).toBe(100);
+      expect(clocks.get('a').startTime).toBe(100);
+
+      clocks.set('c', { playState: 'running', startTime: 1600, currentTime: 0 });
+      rerender(list(['c', 'a', 'b']));
+      expect(clocks.get('c').startTime).toBe(100);
+    });
+
+    it('puts it at the same time while the ring is paused, when there is no start time', () => {
+      clocks.set('a', { playState: 'paused', startTime: null, currentTime: 1500 });
+      const { rerender } = render(list(['a']));
+      clocks.set('b', { playState: 'paused', startTime: null, currentTime: 0 });
+      rerender(list(['a', 'b']));
+      expect(clocks.get('b')).toEqual({ playState: 'paused', startTime: null, currentTime: 1500 });
+    });
+
+    it('leaves an even ring alone: it turns as one', () => {
+      clocks.set('a', { playState: 'running', startTime: 100, currentTime: 1500 });
+      clocks.set('b', { playState: 'running', startTime: 1600, currentTime: 0 });
+      render(list(['a', 'b'], 200));
+      expect(clocks.get('b').startTime).toBe(1600);
+    });
+  });
+
   it('gives the ring a floor of twice the depth radius, and none when h is set', () => {
     const floor = (props: MarqueeProps) =>
       rootStyle(
@@ -559,6 +613,8 @@ describe('Marquee', () => {
       const [one, two] = Array.from(root.querySelectorAll('a'));
       const outside = container.querySelector('button') as HTMLButtonElement;
       const scroll = () => [root.scrollLeft, root.scrollTop];
+      // jsdom's :active matches any element when the document has no focus
+      jest.spyOn(root, 'matches').mockReturnValue(false);
       one.focus();
       root.scrollLeft = 400;
       root.scrollTop = 30;
@@ -585,6 +641,29 @@ describe('Marquee', () => {
       expect(document.activeElement).toBe(one);
       expect(scroll()).toEqual([400, 30]);
     });
+  });
+
+  // Safari takes the focus away from a link when another one is pressed, without giving it to it
+  it('waits for the click before it scrolls back, when the strip itself is pressed', () => {
+    jest.useFakeTimers();
+    const { container } = render(
+      <Marquee pauseOnHover>
+        <a href="#one">One</a>
+      </Marquee>
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    const link = container.querySelector('a')!;
+    const matches = jest.spyOn(root, 'matches').mockImplementation((s) => s === ':active');
+    link.focus();
+    root.scrollLeft = 400;
+    link.blur();
+    expect(root.scrollLeft).toBe(400);
+    fireEvent.pointerUp(link);
+    expect(root.scrollLeft).toBe(400);
+    jest.runAllTimers();
+    expect(root.scrollLeft).toBe(0);
+    matches.mockRestore();
+    jest.useRealTimers();
   });
 
   describe('drop-in parity with @mantine/core Marquee', () => {
@@ -697,6 +776,12 @@ describe('Marquee.module.css', () => {
   it('runs the horizontal loop the other way right to left, wherever the direction comes from', () => {
     expect(css).toMatch(/\.root:dir\(rtl\)\s*\{\s*--_sign:\s*-1;/);
     expect(css).toMatch(/translateX\(calc\(\(-100% - var\(--marquee-gap\)\) \* var\(--_sign\)\)\)/);
+  });
+
+  it('gives the ring a height of its own, for an h with nothing to be a percentage of', () => {
+    expect(css).toMatch(
+      /\.stage::before\s*\{[^}]*height:\s*calc\(2 \* var\(--marquee-radius-y[^}]*max-height:\s*100%/
+    );
   });
 
   it('moves the items of an uneven ring along the ellipse, and keeps the ring itself still', () => {
