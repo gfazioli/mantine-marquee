@@ -1,4 +1,4 @@
-import { Box } from '@mantine/core';
+import { Box, Stack } from '@mantine/core';
 import React from 'react';
 import { Marquee, MarqueeProps } from './Marquee';
 
@@ -362,5 +362,91 @@ export function Multiple(props: MarqueeProps) {
         </Box>
       </Marquee>
     </>
+  );
+}
+
+const LINKS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
+
+const links = LINKS.map((label) => (
+  <a key={label} href={`#${label}`} style={{ padding: 16, display: 'block', width: 180 }}>
+    Link {label}
+  </a>
+));
+
+const ringItems = ['red', 'cyan', 'blue', 'lime', 'orange', 'grape', 'teal', 'pink'].map(
+  (bg, i) => (
+    <Box key={bg} bg={bg} w={i === 0 ? 110 : 70} h={50} c="white">
+      #{i + 1}
+    </Box>
+  )
+);
+
+/** Right to left the loop runs the other way, and never leaves the box blank (#69) */
+export function RightToLeft(props: MarqueeProps) {
+  return (
+    <Stack dir="rtl" w={700}>
+      <Marquee {...props}>{links}</Marquee>
+      <Marquee {...props} reverse>
+        {links}
+      </Marquee>
+      <Marquee {...props} variant="isometric" h={200}>
+        {links}
+      </Marquee>
+      <div dir="ltr">
+        <Marquee {...props}>{links}</Marquee>
+      </div>
+    </Stack>
+  );
+}
+
+/** Tab to a link out of view, then click outside: the strip starts again from its place (#76) */
+export function FocusOutOfView(props: MarqueeProps) {
+  return (
+    <Stack w={500}>
+      <Marquee {...props} pauseOnHover duration={8}>
+        {links}
+      </Marquee>
+      <Marquee {...props} pauseOnHover duration={8} vertical h={150}>
+        {links}
+      </Marquee>
+      <button type="button">Outside</button>
+    </Stack>
+  );
+}
+
+/** Room for the focus outline of items as tall, or as wide, as the strip (#78) */
+export function FocusOutlineRoom(props: MarqueeProps) {
+  return (
+    <Stack w={500}>
+      <Marquee {...props} pauseOnHover p={4}>
+        {links}
+      </Marquee>
+      <Marquee {...props} pauseOnHover vertical h={150} w={188} p={4}>
+        {links}
+      </Marquee>
+    </Stack>
+  );
+}
+
+/** Two radii: the ellipse keeps its width and its depth while the items go round it (#77) */
+export function CircleEllipse(props: MarqueeProps) {
+  return (
+    <Marquee {...props} variant="circle" radius={[270, 135]} h={340}>
+      {ringItems}
+    </Marquee>
+  );
+}
+
+/** `h` is the height of the ring's box, whatever the radius; without it the ring still shows (#79) */
+export function CircleHeights(props: MarqueeProps) {
+  return (
+    <Stack>
+      <Marquee {...props} variant="circle" radius={150} h={180} bg="gray.1">
+        {ringItems}
+      </Marquee>
+      <Marquee {...props} variant="circle" radius={150} bg="gray.1">
+        {ringItems}
+      </Marquee>
+    </Stack>
   );
 }

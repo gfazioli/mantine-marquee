@@ -34,6 +34,8 @@ export const MarqueeStylesApi: StylesApiData<MarqueeFactory> = {
         'Isometric variant — projected scroll-axis angle so the linear fade follows the rotated plane (computed)',
       '--marquee-radius-x': 'Circle variant — horizontal radius of the ring (px)',
       '--marquee-radius-y': 'Circle variant — depth radius of the ring (px)',
+      '--marquee-ring-min-height':
+        'Circle variant — least height of the box: twice the depth radius, or 0px when `h` is set',
     },
   },
 

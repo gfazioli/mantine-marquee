@@ -240,6 +240,38 @@ describe('Marquee', () => {
     );
   });
 
+  it('marks an uneven ring only: an equal pair and a single number keep turning as one', () => {
+    const ellipse = (props: MarqueeProps) =>
+      (
+        render(
+          <Marquee {...props}>
+            <div>Test</div>
+          </Marquee>
+        ).container.querySelector('[data-orientation]') as HTMLElement
+      ).hasAttribute('data-ellipse');
+
+    expect(ellipse({ variant: 'circle', radius: [270, 135] })).toBe(true);
+    expect(ellipse({ variant: 'circle', radius: [200, 200] })).toBe(false);
+    expect(ellipse({ variant: 'circle', radius: 200 })).toBe(false);
+    expect(ellipse({ radius: [270, 135] })).toBe(false);
+  });
+
+  it('gives the ring a floor of twice the depth radius, and none when h is set', () => {
+    const floor = (props: MarqueeProps) =>
+      rootStyle(
+        render(
+          <Marquee variant="circle" radius={[300, 120]} {...props}>
+            <div>Test</div>
+          </Marquee>
+        ).container
+      ).match(/--marquee-ring-min-height:\s*([^;]+)/)![1];
+
+    expect(floor({})).toBe('240px');
+    expect(floor({ mih: 100 })).toBe('240px');
+    expect(floor({ h: 150 })).toBe('0px');
+    expect(floor({ h: { base: 150, sm: 300 } })).toBe('0px');
+  });
+
   it('computes a non-zero --marquee-fade-angle for a rotated isometric plane', () => {
     const { container } = render(
       <Marquee variant="isometric" rotate={56} tilt={48}>
@@ -510,6 +542,51 @@ describe('Marquee', () => {
     });
   });
 
+  // A focused item out of view makes the browser scroll the root (#76). jsdom has no layout, so
+  // the scroll is written by hand; the browsers' own part is checked on the FocusOutOfView story.
+  describe('scrolls back when the focus leaves', () => {
+    const setup = (props?: MarqueeProps) => {
+      const { container } = render(
+        <div>
+          <Marquee pauseOnHover {...props}>
+            <a href="#one">One</a>
+            <a href="#two">Two</a>
+          </Marquee>
+          <button type="button">Outside</button>
+        </div>
+      );
+      const root = container.querySelector('[data-orientation]') as HTMLElement;
+      const [one, two] = Array.from(root.querySelectorAll('a'));
+      const outside = container.querySelector('button') as HTMLButtonElement;
+      const scroll = () => [root.scrollLeft, root.scrollTop];
+      one.focus();
+      root.scrollLeft = 400;
+      root.scrollTop = 30;
+      return { one, two, outside, scroll };
+    };
+
+    it('goes back to the start, on both axes, and still calls onBlur', () => {
+      const onBlur = jest.fn();
+      const { outside, scroll } = setup({ onBlur });
+      outside.focus();
+      expect(scroll()).toEqual([0, 0]);
+      expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays where it is while the focus moves inside the strip', () => {
+      const { two, scroll } = setup();
+      two.focus();
+      expect(scroll()).toEqual([400, 30]);
+    });
+
+    it('stays where it is when the window loses the focus: the item is still the active one', () => {
+      const { one, scroll } = setup();
+      fireEvent.focusOut(one);
+      expect(document.activeElement).toBe(one);
+      expect(scroll()).toEqual([400, 30]);
+    });
+  });
+
   describe('drop-in parity with @mantine/core Marquee', () => {
     it('accepts HTML element props such as id and event handlers', () => {
       const onMouseEnter = jest.fn();
@@ -615,5 +692,17 @@ describe('Marquee.module.css', () => {
     expect(group).toMatch(/flex-shrink:\s*0\s*;/);
     // and no other rule (vertical, reduced motion, a variant) sets it back
     expect(css.match(/flex-shrink:[^;]*/g)).toEqual(['flex-shrink: 0']);
+  });
+
+  it('runs the horizontal loop the other way right to left, wherever the direction comes from', () => {
+    expect(css).toMatch(/\.root:dir\(rtl\)\s*\{\s*--_sign:\s*-1;/);
+    expect(css).toMatch(/translateX\(calc\(\(-100% - var\(--marquee-gap\)\) \* var\(--_sign\)\)\)/);
+  });
+
+  it('moves the items of an uneven ring along the ellipse, and keeps the ring itself still', () => {
+    expect(css).toMatch(/\.root\[data-ellipse\] \.ring\s*\{[^}]*animation:\s*none/);
+    expect(css).toMatch(/\.root\[data-ellipse\] \.item\s*\{[^}]*animation:\s*marquee-ellipse/);
+    // and reduced motion stops them, with a selector as strong as the one that starts them
+    expect(css).toMatch(/\.root\[data-ellipse\] \.item\s*\{\s*animation:\s*none;/);
   });
 });
