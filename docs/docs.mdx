@@ -232,7 +232,8 @@ below), and `perspective` for the depth. `reverse`, `duration` and `pauseOnHover
 `repeat`, `gap` and `vertical` do not apply to a ring.
 
 Set `h` to choose the height of the box, smaller than the ring if you want it cropped. Without it the box is twice the depth
-radius tall; a height that comes from `style` or a class needs `mih` beside it to go below that.
+radius tall; a height that comes from `style` or a class needs `mih` beside it to go below that. With `h="100%"`, a flex
+item around it needs `min-height: 0` to be smaller than the ring.
 
 <div className="marquee-3d-demo">
 <Demo data={demos.circle} />

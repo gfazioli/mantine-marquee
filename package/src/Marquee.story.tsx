@@ -476,6 +476,11 @@ export function CircleHeights(props: MarqueeProps) {
           </Marquee>
         </div>
       ))}
+      <div data-parent="sm-only">
+        <Marquee {...props} variant="circle" radius={150} h={{ sm: 180 }} bg="gray.1">
+          {ringItems}
+        </Marquee>
+      </div>
       <div data-parent="120px" style={{ height: 120 }}>
         <Marquee {...props} variant="circle" radius={150} h="100%" bg="gray.1">
           {ringItems}
