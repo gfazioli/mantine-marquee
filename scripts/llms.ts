@@ -239,9 +239,13 @@ const collectDefaultProps: NonNullable<BuildOptions['plugins']>[number] = {
         ...source.matchAll(
           /^(?:export )?const (\w*default\w*Props)\b(?:: Partial<(\w+)Props>)?/gim
         ),
-      ].map(([, constant, type]) => {
-        const component = type?.replace(/(Base|Context)$/, '') || path.basename(file, '.tsx');
-        return `globalThis.llmsDefaultProps[${JSON.stringify(component)}] = ${constant};`;
+      ].flatMap(([, constant, type]) => {
+        const component = type
+          ? type.replace(/(Base|Context)$/, '')
+          : constant === 'defaultProps' && path.basename(file, '.tsx');
+        return component
+          ? `globalThis.llmsDefaultProps[${JSON.stringify(component)}] = ${constant};`
+          : [];
       });
       return { contents: [source, ...lines].join('\n'), loader: 'tsx' };
     }),
