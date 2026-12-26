@@ -1,0 +1,974 @@
+# @gfazioli/mantine-marquee
+
+> Mantine component for seamless, GPU-accelerated infinite-scrolling loops — a drop-in superset of the core Marquee with responsive props, masked or colored fade edges, a keyboard-focus pause, and 3D isometric and circle variants.
+
+- Version: 5.0.14
+- Install: `npm install @gfazioli/mantine-marquee`
+- Import: `import { Marquee } from '@gfazioli/mantine-marquee';`
+- Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-marquee/styles.css';`
+- Requires: @mantine/core >=9.0.0, @mantine/hooks >=9.0.0, react ^18.x || ^19.x, react-dom ^18.x || ^19.x
+- Documentation: https://gfazioli.github.io/mantine-marquee/
+- Source: https://github.com/gfazioli/mantine-marquee
+
+> **Upgrading from v4?** v5 resolves `gap` through `theme.spacing`, like core. See the [Upgrade guide](https://gfazioli.github.io/mantine-marquee/?t=migrations) for the size table and the other breaking changes.
+
+## Installation
+
+```bash
+npm install @gfazioli/mantine-marquee
+```
+
+After installation import package styles at the root of your application:
+
+```tsx
+import '@gfazioli/mantine-marquee/styles.css';
+```
+
+You can import styles within a layer `@layer mantine-marquee` by importing `@gfazioli/mantine-marquee/styles.layer.css` file.
+
+```tsx
+import '@gfazioli/mantine-marquee/styles.layer.css';
+```
+
+## Comparison with Mantine core Marquee
+
+Since version 9.0, Mantine core ships a first-party [Marquee](https://mantine.dev/core/marquee/) component. The basics overlap — a seamless loop of repeated children, horizontal or vertical, reverse and pause on hover — but the two make different trade-offs.
+
+| Capability | Marquee | Core Marquee |
+| --- | --- | --- |
+| **3D variants**: variant="isometric" lays the loop on a tilted plane (tilt, perspective, rotate, skew); variant="circle" spins the children around a 3D ring (radius, tilt) | Yes | No |
+| **Fade edges over any background**: By default Marquee fades with a CSS mask (true alpha), so it works over images and gradients — core always paints a gradient in fadeEdgeColor, which has to match the background | Yes | No |
+| **Fade edge shapes**: linear, ellipse or rect, and rect takes a separate size per axis ([x, y]) — core fades the two scroll edges | Yes | No |
+| **Responsive orientation and gap**: vertical and gap accept Mantine breakpoint maps, e.g. vertical on mobile and horizontal from md | Yes | No |
+| **Reduced motion**: With prefers-reduced-motion: reduce the scroll stops and the items stay readable — core keeps animating | Yes | No |
+| **Pause on keyboard focus**: With pauseOnHover, keyboard focus on a link or button inside brings the loop back to where it starts, so the focused item is in view — core pauses on hover only | Yes | No |
+| **Right-to-left layouts**: The loop runs the other way and the strip stays full — in core 9 the copies move away from the box, which ends up blank before each loop starts over | Yes | No |
+| **Theme colors for the fade**: fadeEdgeColor takes a theme key (blue, blue.3, dark.7) as well as any CSS color, and paints every fade shape — core passes the string to CSS as it is, so red means the CSS named color | Yes | No |
+| **Horizontal and vertical scrolling**: Both: orientation="vertical" in core; vertical in Marquee, which also accepts orientation as an alias | Yes | Yes |
+| **Reverse, pause on hover, gap and repeat**: Same props, different defaults — repeat 2 here, 4 in core; duration 20 s here, 100000 ms (100 s) in core. gap takes the same values in both: a theme.spacing key (md by default), a number or any CSS value | Yes | Yes |
+| **Styles API**: Both: root, content, group, with classNames, styles, vars and attributes, and the data-orientation, data-reverse and data-pause-on-hover attributes on the root. Marquee adds stage, plane, tilt, ring and item for the 3D variants | Yes | Yes |
+| **Custom fade color**: fadeEdgeColor paints the fade edges in a color, in both | Yes | Yes |
+
+**When to use which.** Reach for the core `Marquee` for a plain logo or text strip on a solid background, with nothing extra to install. Reach for `Marquee` when the strip sits over an image or a gradient, when you want a 3D isometric plane or a rotating ring, when the layout changes at a breakpoint, or when the motion should stop for users who ask for less of it or who reach it with the keyboard. Moving from core is a matter of changing the import: see [Drop-in for Mantine core Marquee](https://gfazioli.github.io/mantine-marquee/#drop-in-for-mantine-core-marquee).
+
+## Usage
+
+The `Marquee` component allows you to create a marquee effect with any content.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box } from '@mantine/core';
+
+function Demo() {
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <Box {...props} p="md" w="200px" c="white" style={{ borderRadius: '8px' }}>
+        {children}
+      </Box>
+    );
+  }
+
+  return (
+    <Marquee repeat={4} duration={10} gap="sm" fadeEdgesSize="20%">
+      <BoxComponent bg="red">Hello World #1</BoxComponent>
+      <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+      <BoxComponent bg="blue">Have a nice day #3</BoxComponent>
+      <BoxComponent bg="lime">Goodbye #4</BoxComponent>
+    </Marquee>
+  );
+}
+```
+
+## Video tutorial
+
+[Add a scrolling logo strip to your page](https://www.youtube.com/watch?v=q2EPWOfFQ_Q): Install Marquee, wrap a row of logos in it, set its pace with duration and its space with gap, soften both ends with fadeEdges, stop it under the pointer and on keyboard focus with pauseOnHover, turn it vertical for two columns of reviews with one in reverse, and lay it on a tilted plane or a ring.
+
+## Fade edges
+
+The `fadeEdges` prop adds a smooth fade effect at the edges of the scroll area using CSS `mask-image`.
+It accepts `true`, `"linear"`, `"ellipse"`, or `"rect"` — passing `true` is equivalent to `"linear"`.
+Use `fadeEdgesSize` to control how much of the edge is faded (`"xs"` | `"sm"` | `"md"` | `"lg"` | `"xl"` or a percentage string).
+
+### Linear
+
+`fadeEdges="linear"` applies a gradient mask on the leading and trailing scroll edges.
+This works for both horizontal and vertical layouts, and it is ideal for content that enters and exits from the sides.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box, Flex } from '@mantine/core';
+
+function Demo() {
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <Box {...props} p="md" w="200px" c="white" style={{ borderRadius: '8px' }}>
+        {children}
+      </Box>
+    );
+  }
+
+  return (
+    <Flex direction="column" gap="md">
+      <Marquee fadeEdges="linear" fadeEdgesSize="sm">
+        <BoxComponent bg="blue">Hello World #1</BoxComponent>
+        <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+        <BoxComponent bg="indigo">Have a nice day #3</BoxComponent>
+        <BoxComponent bg="teal">Goodbye #4</BoxComponent>
+      </Marquee>
+      <Marquee fadeEdges="linear" fadeEdgesSize="sm" reverse>
+        <BoxComponent bg="orange">Hello World #1</BoxComponent>
+        <BoxComponent bg="red">Hope you like it #2</BoxComponent>
+        <BoxComponent bg="pink">Have a nice day #3</BoxComponent>
+        <BoxComponent bg="grape">Goodbye #4</BoxComponent>
+      </Marquee>
+    </Flex>
+  );
+}
+```
+
+### Ellipse
+
+`fadeEdges="ellipse"` applies a radial elliptical mask that fades all around the border.
+This is orientation-independent — it works identically for horizontal and vertical marquees.
+It is particularly effective for logo carousels, icon showcases, or any content where a vignette effect is desired.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { ThemeIcon } from '@mantine/core';
+import {
+  IconBrand4chan,
+  IconBrandAmazon,
+  IconBrandBing,
+  IconBrandGithub,
+  IconBrandMantine,
+  IconBrandWhatsapp,
+  IconBrandWordpress,
+} from '@tabler/icons-react';
+
+function Demo() {
+  const iconsBrand = [
+    <IconBrand4chan style={{ width: '70%', height: '70%' }} />,
+    <IconBrandWhatsapp style={{ width: '70%', height: '70%' }} />,
+    <IconBrandWordpress style={{ width: '70%', height: '70%' }} />,
+    <IconBrandBing style={{ width: '70%', height: '70%' }} />,
+    <IconBrandGithub style={{ width: '70%', height: '70%' }} />,
+    <IconBrandMantine style={{ width: '70%', height: '70%' }} />,
+    <IconBrandAmazon style={{ width: '70%', height: '70%' }} />,
+  ];
+
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <ThemeIcon {...props} variant="transparent" size="120px">
+        {children}
+      </ThemeIcon>
+    );
+  }
+
+  return (
+    <Marquee pauseOnHover fadeEdges="ellipse" fadeEdgesSize="md">
+      {iconsBrand.map((icon, index) => (
+        <BoxComponent key={index}>{icon}</BoxComponent>
+      ))}
+    </Marquee>
+  );
+}
+```
+
+### Circle
+
+Since the ellipse mask uses `radial-gradient(ellipse closest-side)`, applying `fadeEdges="ellipse"` to a **square** element
+(`w` and `h` are equal) produces a perfectly circular mask. No additional prop is needed — the geometry does the work.
+
+```tsx
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Avatar, Card, Center, Rating, Stack, Text } from '@mantine/core';
+
+function Demo() {
+  const testimonials = [
+    { name: 'John Doe', avatar: '...', rating: 4 },
+    { name: 'Jane Doe', avatar: '...', rating: 4 },
+    { name: 'Jessica Doe', avatar: '...', rating: 2 },
+    { name: 'Jack Doe', avatar: '...', rating: 5 },
+    { name: 'Jill Doe', avatar: '...', rating: 3 },
+  ];
+
+  return (
+    <Center>
+      {/* Ellipse on a square element (w=h) produces a circular mask */}
+      <Marquee
+        w={300}
+        h={300}
+        pauseOnHover
+        fadeEdges="ellipse"
+        fadeEdgesSize="md"
+        style={{ justifyContent: 'center' }}
+      >
+        {testimonials.map((t, index) => (
+          <Card key={index} w={120} shadow="sm" padding="sm" radius="md" withBorder>
+            <Stack align="center" gap="xs">
+              <Avatar size="lg" radius="xl" src={t.avatar} />
+              <Text size="xs" fw={600} ta="center">
+                {t.name}
+              </Text>
+              <Rating value={t.rating} size="xs" />
+            </Stack>
+          </Card>
+        ))}
+      </Marquee>
+    </Center>
+  );
+}
+```
+
+### Rect
+
+`fadeEdges="rect"` uses two intersected linear gradients (`mask-composite: intersect`) to fade all 4 edges independently.
+The horizontal gradient controls left/right, the vertical gradient controls top/bottom — at the corners the alpha values multiply naturally, creating a smooth diagonal falloff.
+
+`fadeEdgesSize` accepts a `[horizontal, vertical]` tuple for independent axis control.
+For example `fadeEdgesSize={['lg', 'xs']}` applies a large fade on left/right and a small fade on top/bottom.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box, Flex } from '@mantine/core';
+
+function Demo() {
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <Box {...props} p="md" w="200px" c="white" style={{ borderRadius: '8px' }}>
+        {children}
+      </Box>
+    );
+  }
+
+  return (
+    <Flex direction="column" gap="md">
+      {/* Uniform fade on all 4 edges */}
+      <Marquee fadeEdges="rect" fadeEdgesSize="md" h={60}>
+        <BoxComponent bg="blue">Hello World #1</BoxComponent>
+        <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+        <BoxComponent bg="indigo">Have a nice day #3</BoxComponent>
+        <BoxComponent bg="teal">Goodbye #4</BoxComponent>
+      </Marquee>
+      {/* Tuple: more fade on left/right (lg), less on top/bottom (xs) */}
+      <Marquee fadeEdges="rect" fadeEdgesSize={['lg', 'xs']} reverse h={60}>
+        <BoxComponent bg="orange">Hello World #1</BoxComponent>
+        <BoxComponent bg="red">Hope you like it #2</BoxComponent>
+        <BoxComponent bg="pink">Have a nice day #3</BoxComponent>
+        <BoxComponent bg="grape">Goodbye #4</BoxComponent>
+      </Marquee>
+    </Flex>
+  );
+}
+```
+
+### Fade color
+
+By default the fade is a mask: the content fades to transparent, into whatever is behind the marquee, so it works over images and gradients.
+Set `fadeEdgeColor` to paint the edges in a color instead. It takes a theme color key (`"blue"`, `"blue.3"`, `"dark.7"`) or any CSS color, and works with every shape and variant; `fadeEdges` still turns the fade on.
+Use it to fade into a brand color that differs from the background, or to reproduce the core Marquee look with `fadeEdgeColor="var(--mantine-color-body)"`.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box } from '@mantine/core';
+
+function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+  return (
+    <Box {...props} p="md" w="200px" c="white" style={{ borderRadius: '8px' }}>
+      {children}
+    </Box>
+  );
+}
+
+function Demo() {
+  return (
+    <Marquee fadeEdges="linear" fadeEdgeColor="blue" fadeEdgesSize="md" maw={540}>
+      <BoxComponent bg="red">Hello World #1</BoxComponent>
+      <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+      <BoxComponent bg="blue">Have a nice day #3</BoxComponent>
+      <BoxComponent bg="lime">Goodbye #4</BoxComponent>
+      <BoxComponent bg="orange">Hello World #5</BoxComponent>
+      <BoxComponent bg="grape">Hope you like it #6</BoxComponent>
+    </Marquee>
+  );
+}
+```
+
+## Multiple
+
+The `Marquee` component allows you to create a marquee effect with multiple items.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box } from '@mantine/core';
+
+function Demo() {
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <Box {...props} p="md" w="200px" c="white" style={{ borderRadius: '8px' }}>
+        {children}
+      </Box>
+    );
+  }
+
+  return (
+    <>
+      <Marquee mb={16} fadeEdges>
+        <BoxComponent bg="red">Hello World #1</BoxComponent>
+        <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+        <BoxComponent bg="blue">Have a nice day #3</BoxComponent>
+        <BoxComponent bg="lime">Goodbye #4</BoxComponent>
+      </Marquee>
+      <Marquee reverse fadeEdges>
+        <BoxComponent bg="red">Hello World #1</BoxComponent>
+        <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+        <BoxComponent bg="blue">Have a nice day #3</BoxComponent>
+        <BoxComponent bg="lime">Goodbye #4</BoxComponent>
+      </Marquee>
+    </>
+  );
+}
+```
+
+## Vertical
+
+The `Marquee` component allows you to create a marquee effect with multiple items in vertical direction.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box, Flex } from '@mantine/core';
+
+function Demo() {
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <Box {...props} p="md" w="200px" c="white" style={{ borderRadius: '8px' }}>
+        {children}
+      </Box>
+    );
+  }
+
+  return (
+    <Flex w={500}>
+      <Marquee h={300} fadeEdges vertical>
+        <BoxComponent bg="red">Hello World #1</BoxComponent>
+        <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+        <BoxComponent bg="blue">Have a nice day #3</BoxComponent>
+        <BoxComponent bg="lime">Goodbye #4</BoxComponent>
+      </Marquee>
+      <Marquee h={300} reverse fadeEdges vertical>
+        <BoxComponent bg="red">Hello World #1</BoxComponent>
+        <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+        <BoxComponent bg="blue">Have a nice day #3</BoxComponent>
+        <BoxComponent bg="lime">Goodbye #4</BoxComponent>
+      </Marquee>
+    </Flex>
+  );
+}
+```
+
+## Pause on hover and focus
+
+`pauseOnHover` stops the loop while the pointer is over the marquee, and also while a link or a button inside it has keyboard focus:
+then the copies go back to where they start, so a keyboard user lands on an item in view instead of chasing it. Press Tab to move into the demo below.
+Both are pure CSS (`:hover` and `:focus-visible`): they cost no re-render and work before hydration, in all three variants.
+
+Only the first copy of the children is reachable from the keyboard: the copies `repeat` adds are `aria-hidden` and their links
+and buttons leave the Tab order, so a screen reader reads each item once and Tab stops on each link once. A copy
+scrolled into view still takes a click.
+
+A strip exactly as tall as its items leaves no room for the focus outline, and cuts it: give the marquee a small padding, such
+as `p={4}`, when its items are links or buttons with nothing around them.
+
+```tsx
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Anchor, Paper } from '@mantine/core';
+
+const links = ['Mantine', 'Marquee', 'Split Pane', 'Window', 'Onboarding Tour', 'Json Tree'];
+
+function Demo() {
+  return (
+    <Marquee pauseOnHover fadeEdges duration={30}>
+      {links.map((label) => (
+        <Paper key={label} withBorder radius="md" px="lg" py="sm">
+          <Anchor href="#pause-on-hover-and-focus">{label}</Anchor>
+        </Paper>
+      ))}
+    </Marquee>
+  );
+}
+```
+
+## Isometric variant
+
+Set `variant="isometric"` to lay the marquee on a plane tilted back in 3D space — content scrolls
+across a surface, as if the items were resting on a table. The existing scroll loop is reused
+unchanged, so every other prop (`reverse`, `duration`, `pauseOnHover`, `gap`, `vertical`) keeps working.
+
+Use `tilt` to control the plane inclination in degrees and `perspective` to control the depth in
+pixels (smaller values exaggerate the effect). Add `rotate` (in-plane `rotateZ`) and `skew`
+(horizontal `skewX`) to dial in a classic ¾ isometric (2.5D) look. The 3D scene is composited as a
+flat image on the root element, so `fadeEdges` masks still apply on top of the tilted plane — the
+`linear` fade automatically follows the projected scroll axis, so it keeps fading the leading and
+trailing items even when the plane is rotated.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box } from '@mantine/core';
+
+function Demo() {
+  function Card({ children, ...rest }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <Box {...rest} p="md" w={200} h={120} c="white" style={{ borderRadius: '8px' }}>
+        {children}
+      </Box>
+    );
+  }
+
+  return (
+    <Marquee variant="isometric" tilt={48} perspective={750} fadeEdgesSize="15%" duration={12} gap="xs">
+      <Card bg="red">Hello World #1</Card>
+      <Card bg="cyan">Hope you like it #2</Card>
+      <Card bg="blue">Have a nice day #3</Card>
+      <Card bg="lime">Goodbye #4</Card>
+      <Card bg="orange">Hello World #5</Card>
+      <Card bg="grape">Hope you like it #6</Card>
+    </Marquee>
+  );
+}
+```
+
+## Circle variant
+
+Set `variant="circle"` to distribute the children around a 3D ellipse ring that rotates
+continuously, like a carousel. Each child is positioned once around the ring (no clones) and the
+whole ring spins — `rotateY(360deg)` equals `rotateY(0deg)`, so the loop is perfectly seamless.
+
+The items are mounted on the rim facing outward, so the ring reads as a 3D carousel/cylinder. Use
+`radius` to size the ring (a single number for a circular ring, or a `[rx, ry]` tuple for an
+explicit ellipse, which keeps its shape while the items travel along it), `tilt` for the viewing angle (positive views the ring from above, negative from
+below), and `perspective` for the depth. `reverse`, `duration` and `pauseOnHover` work as usual;
+`repeat`, `gap` and `vertical` do not apply to a ring.
+
+Set `h` to choose the height of the box, smaller than the ring if you want it cropped. Without it the box is twice the depth
+radius tall; a height that comes from `style` or a class needs `mih` beside it to go below that. With `h="100%"`, a flex
+item around it needs `min-height: 0` to be smaller than the ring.
+
+```tsx
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box, Flex } from '@mantine/core';
+
+const SITES = [
+  { label: 'Findergit', href: 'https://www.findergit.app/', bg: 'red' },
+  { label: 'Netfox', href: 'https://netfox.app', bg: 'cyan' },
+  { label: 'Octoscope', href: 'https://gfazioli.github.io/octoscope/', bg: 'blue' },
+  { label: 'MEH', href: 'https://mantine-extensions.vercel.app', bg: 'grape' },
+  { label: 'Clock', href: 'https://gfazioli.github.io/mantine-clock', bg: 'lime' },
+  { label: 'Scene', href: 'https://gfazioli.github.io/mantine-scene', bg: 'teal' },
+  { label: 'Book', href: 'https://gfazioli.github.io/mantine-book', bg: 'orange' },
+  { label: 'Marquee', href: 'https://gfazioli.github.io/mantine-marquee', bg: 'pink' },
+];
+
+const cardCss = `
+  .circle-card {
+    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+  }
+  .circle-card:hover {
+    transform: scale(1.12);
+    filter: brightness(1.12);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+`;
+
+function Demo() {
+  return (
+    <>
+      <style>{cardCss}</style>
+      <Flex w="100%" h={440} align="center" justify="center">
+        <Marquee variant="circle" w="100%" h={440} radius={250} tilt={-15} perspective={700} duration={16} pauseOnHover>
+          {SITES.map((site) => (
+            <Box
+              key={site.label}
+              component="a"
+              href={site.href}
+              target="_blank"
+              rel="noreferrer"
+              className="circle-card"
+              bg={site.bg}
+              w={150}
+              h={90}
+              c="white"
+              fw={600}
+              style={{ display: 'grid', placeItems: 'center', borderRadius: '8px', textDecoration: 'none' }}
+            >
+              {site.label}
+            </Box>
+          ))}
+        </Marquee>
+      </Flex>
+    </>
+  );
+}
+```
+
+## Responsive vertical
+
+The `vertical` prop accepts a responsive breakpoint object in addition to a plain boolean.
+This lets you switch between vertical and horizontal layouts at different viewport widths
+using Mantine's `useMatches` hook under the hood.
+
+```tsx
+// Vertical on mobile, horizontal from md breakpoint up
+<Marquee vertical={{ base: true, md: false }}>{/* ... */}</Marquee>
+```
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box } from '@mantine/core';
+
+function Demo() {
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <Box {...props} p="md" w="200px" c="white" style={{ borderRadius: '8px' }}>
+        {children}
+      </Box>
+    );
+  }
+
+  return (
+    <Marquee vertical={{ base: true, md: false }} h={300} fadeEdges>
+      <BoxComponent bg="blue">Hello World #1</BoxComponent>
+      <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+      <BoxComponent bg="indigo">Have a nice day #3</BoxComponent>
+      <BoxComponent bg="teal">Goodbye #4</BoxComponent>
+    </Marquee>
+  );
+}
+```
+
+## Responsive gap
+
+The `gap` prop also accepts a responsive breakpoint object.
+This is useful when switching layout direction at a breakpoint — you can pair it with a different gap size.
+
+```tsx
+// Small gap on mobile, large gap from md breakpoint up
+<Marquee gap={{ base: 'xs', md: 'xl' }}>{/* ... */}</Marquee>
+```
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Box } from '@mantine/core';
+
+function Demo() {
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <Box {...props} p="md" w="200px" c="white" style={{ borderRadius: '8px' }}>
+        {children}
+      </Box>
+    );
+  }
+
+  return (
+    <Marquee gap={{ base: 'xs', md: 'xl' }} fadeEdges="linear" w="100%">
+      <BoxComponent bg="blue">Hello World #1</BoxComponent>
+      <BoxComponent bg="cyan">Hope you like it #2</BoxComponent>
+      <BoxComponent bg="indigo">Have a nice day #3</BoxComponent>
+      <BoxComponent bg="teal">Goodbye #4</BoxComponent>
+    </Marquee>
+  );
+}
+```
+
+## Drop-in for Mantine core Marquee
+
+This component is a superset of the built-in `@mantine/core` Marquee: existing snippets keep working
+after changing the import path. The props, the `gap` values, the Styles API selectors (`root`, `content`, `group`),
+`attributes` and the root data attributes carry over. A few things to know:
+
+- `orientation="horizontal" | "vertical"` is accepted as an alias of `vertical`, and `fadeEdgeSize` as an alias of `fadeEdgesSize` (singular spelling).
+- `duration` is expressed in **seconds** here, while `@mantine/core` measures it in **milliseconds**: core `duration={100000}` corresponds to `duration={100}`. The default is 20 s here and 100 s in core: set `duration={100}` to keep core's pace.
+- `fadeEdges` is off by default here and on by default in core: add `fadeEdges` to keep the fade after switching. Its default size is `"xs"` (11%) here and 5% in core: set `fadeEdgeSize="5%"` to match.
+- `fadeEdgeColor` resolves theme colors: `"red"` is the theme's red here, while core hands the string to CSS as the named color. Any other CSS color means the same in both.
+
+On top of that you get responsive `gap` and `vertical`, fade-edge shapes (`linear`, `ellipse`, `rect`) as a mask or in a color, per-axis fade sizes for `rect`,
+a pause on keyboard focus, and the `isometric` and `circle` 3D variants.
+
+## Example: Testimonials
+
+Your customers feedback is important to you. Use Marquee to display your testimonials.
+
+`Demo.tsx`:
+
+```tsx
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Avatar, Card, Group, Rating, Stack, Text, Title } from '@mantine/core';
+import { ReactNode } from 'react';
+import { testimonials } from './testimonials';
+
+function Demo() {
+  function BoxComponent({
+    children,
+    avatar,
+    name,
+    rating,
+    ...props
+  }: {
+    children: ReactNode;
+    avatar: string;
+    name: string;
+    [key: string]: any;
+  }) {
+    return (
+      <Card w={200} shadow="sm" padding="lg" radius="md" withBorder>
+        <Card.Section p="md">
+          <Group>
+            <Avatar size="md" radius="xl" src={avatar} />
+            <Title order={4}>{name}</Title>
+          </Group>
+        </Card.Section>
+        <Stack>
+          <Text size="sm" c="dimmed">
+            {children}
+          </Text>
+          <Group justify="end">
+            <Rating value={rating} />
+          </Group>
+        </Stack>
+      </Card>
+    );
+  }
+
+  return (
+    <Marquee pauseOnHover fadeEdges>
+      {testimonials.map(({ text, ...testimonial }, index) => (
+        <BoxComponent key={index} {...testimonial}>
+          {text}
+        </BoxComponent>
+      ))}
+    </Marquee>
+  );
+}
+```
+
+`testimonials.ts`:
+
+```js
+export const testimonials = [
+  {
+    name: "John Doe",
+    avatar:
+      "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-9.png",
+    text:
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod " +
+      "tempor incididunt ut labore et dolore magna aliqua.",
+    rating: 4,
+  },
+  {
+    name: "Jane Doe",
+    avatar:
+      "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-10.png",
+    text:
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod " +
+      "tempor incididunt ut labore et dolore magna aliqua.",
+    rating: 4,
+  },
+  {
+    name: "Jessica Doe",
+    avatar:
+      "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-1.png",
+    text:
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod " +
+      "tempor incididunt ut labore et dolore magna aliqua.",
+    rating: 2,
+  },
+  {
+    name: "Jack Doe",
+    avatar:
+      "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-2.png",
+    text:
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod " +
+      "tempor incididunt ut labore et dolore magna aliqua.",
+    rating: 5,
+  },
+  {
+    name: "Jill Doe",
+    avatar:
+      "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png",
+    text:
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod " +
+      "tempor incididunt ut labore et dolore magna aliqua.",
+    rating: 3,
+  },
+];
+```
+
+## Example: Branding
+
+One of the most common use cases for `Marquee` is to create branding banners.
+
+```tsx
+import { ReactNode } from 'react';
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { ThemeIcon } from '@mantine/core';
+import {
+  IconBrand4chan,
+  IconBrandAmazon,
+  IconBrandBing,
+  IconBrandGithub,
+  IconBrandMantine,
+  IconBrandWhatsapp,
+  IconBrandWordpress,
+} from "@tabler/icons-react";
+
+function Demo() {
+  const iconsBrand = [
+    <IconBrand4chan style={{ width: '70%', height: '70%' }} />,
+    <IconBrandWhatsapp style={{ width: '70%', height: '70%' }} />,
+    <IconBrandWordpress style={{ width: '70%', height: '70%' }} />,
+    <IconBrandBing style={{ width: '70%', height: '70%' }} />,
+    <IconBrandGithub style={{ width: '70%', height: '70%' }} />,
+    <IconBrandMantine style={{ width: '70%', height: '70%' }} />,
+    <IconBrandAmazon style={{ width: '70%', height: '70%' }} />,
+  ];
+
+  function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
+    return (
+      <ThemeIcon {...props} variant="transparent" size="120px">
+        {children}
+      </ThemeIcon>
+    );
+  }
+
+  return (
+    <Marquee pauseOnHover fadeEdges>
+      {iconsBrand.map((icon, index) => (
+        <BoxComponent key={index}>{icon}</BoxComponent>
+      ))}
+    </Marquee>
+  );
+}
+```
+
+## Example: Isometric tech stack
+
+The `isometric` variant turns a plain logo strip into a 3D "tech stack on a desk" hero — perfect for
+landing pages, integrations sections, or a tools showcase.
+
+```tsx
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Group, Paper, Text, ThemeIcon } from '@mantine/core';
+import {
+  IconBrandFigma,
+  IconBrandGithub,
+  IconBrandMantine,
+  IconBrandNextjs,
+  IconBrandReact,
+  IconBrandTailwind,
+  IconBrandTypescript,
+  IconBrandVercel,
+} from '@tabler/icons-react';
+
+const stack = [
+  { label: 'React', icon: <IconBrandReact />, color: 'cyan' },
+  { label: 'TypeScript', icon: <IconBrandTypescript />, color: 'blue' },
+  { label: 'Next.js', icon: <IconBrandNextjs />, color: 'dark' },
+  { label: 'Mantine', icon: <IconBrandMantine />, color: 'indigo' },
+  { label: 'Vercel', icon: <IconBrandVercel />, color: 'dark' },
+  { label: 'Tailwind', icon: <IconBrandTailwind />, color: 'teal' },
+  { label: 'Figma', icon: <IconBrandFigma />, color: 'grape' },
+  { label: 'GitHub', icon: <IconBrandGithub />, color: 'gray' },
+];
+
+function Demo() {
+  return (
+    <Marquee
+      variant="isometric"
+      tilt={50}
+      rotate={30}
+      skew={10}
+      perspective={650}
+      duration={16}
+      fadeEdges="ellipse"
+      pauseOnHover
+      h={340}
+    >
+      {stack.map((tech) => (
+        <Paper key={tech.label} withBorder radius="md" p="md" w={210} shadow="md">
+          <Group gap="sm" wrap="nowrap">
+            <ThemeIcon variant="light" color={tech.color} size={42} radius="md">
+              {tech.icon}
+            </ThemeIcon>
+            <Text fw={600}>{tech.label}</Text>
+          </Group>
+        </Paper>
+      ))}
+    </Marquee>
+  );
+}
+```
+
+## Example: Circle avatar ring
+
+The `circle` variant arranges items around a rotating 3D ring — a carousel for team avatars,
+community members, or a brand showcase. A slightly negative `tilt` views the ring from just below;
+hover to pause and click an avatar.
+
+```tsx
+import { Marquee } from '@gfazioli/mantine-marquee';
+import { Avatar, Flex } from '@mantine/core';
+
+const base = 'https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars';
+const avatars = [
+  `${base}/avatar-1.png`,
+  `${base}/avatar-2.png`,
+  `${base}/avatar-3.png`,
+  `${base}/avatar-4.png`,
+  `${base}/avatar-5.png`,
+  `${base}/avatar-6.png`,
+  `${base}/avatar-7.png`,
+  `${base}/avatar-8.png`,
+];
+
+function Demo() {
+  return (
+    <Flex w="100%" h={360} align="center" justify="center">
+      <Marquee
+        variant="circle"
+        radius={240}
+        tilt={-14}
+        perspective={900}
+        duration={22}
+        pauseOnHover
+        w="100%"
+        h={360}
+      >
+        {avatars.map((src, index) => (
+          <Avatar
+            key={index}
+            src={src}
+            size={96}
+            radius="xl"
+            style={{
+              border: '3px solid var(--mantine-color-body)',
+              boxShadow: 'var(--mantine-shadow-lg)',
+            }}
+          />
+        ))}
+      </Marquee>
+    </Flex>
+  );
+}
+```
+
+## Props
+
+### Marquee props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | Content |
+| `duration` | `number` | `20` | Animation speed/duration in seconds. Minimum value is 0.1. Note: `@mantine/core` Marquee measures `duration` in milliseconds — here it is in seconds (core `duration={100000}` ≈ `duration={100}`). |
+| `fadeEdgeColor` | `MantineColor` | - | Paint the fade edges in this color instead of masking them to transparent. Accepts any CSS color or a theme color key (`'blue'`, `'blue.3'`, `'dark.7'`), like `@mantine/core` Marquee, and works with every `fadeEdges` shape and variant. `fadeEdges` still turns the fade on. Without it (the default) the edges are a CSS mask, which fades into whatever is behind the marquee. |
+| `fadeEdges` | `MarqueeFadeEdges` | `false` | Add fade edges. When `true` or `"linear"`, applies a linear gradient mask on the leading/trailing scroll edges. When `"ellipse"`, applies a radial elliptical mask that fades all around the border. When `"rect"`, applies two intersected linear gradients that fade all 4 edges independently. |
+| `fadeEdgeSize` | `MarqueeFadeEdgesSize` | - | Alias of `fadeEdgesSize` (the singular spelling used by `@mantine/core` Marquee), provided for drop-in parity. `fadeEdgesSize` wins when both are set. |
+| `fadeEdgesSize` | `MarqueeFadeEdgesSize` | `'xs'` | Fade edges size. Accepts a single value applied to all edges, or a `[horizontal, vertical]` tuple for independent axis control. Tuple values always refer to `[x, y]` regardless of scroll direction. |
+| `gap` | `MarqueeGap` | `'md'` | Gap between the repeated copies: a key of `theme.spacing`, a number (converted to rem) or any CSS value, as in `@mantine/core` Marquee. Also accepts a responsive breakpoint object, e.g. `{ base: 'xs', md: 'xl' }`. |
+| `orientation` | `MarqueeOrientation` | - | Scroll orientation. Alias of `vertical` provided for drop-in parity with `@mantine/core` Marquee. When set, it takes precedence over `vertical`. |
+| `pauseOnHover` | `boolean` | `false` | Pause the animation while the pointer is over the marquee, or while an element inside it has keyboard focus (`:focus-visible`). On keyboard focus the copies also go back to where they start, so the focused link, always in the first copy, is in view. Driven by CSS: no re-render, and it works before hydration. |
+| `perspective` | `number` | `800` | CSS `perspective` in pixels applied to the 3D stage for the `isometric` and `circle` variants. Smaller values exaggerate depth. Ignored by `default`. |
+| `radius` | `MantineRadius \| number` | `200` | Ring radius in pixels for the `circle` variant. A single number makes a circular ring; a `[rx, ry]` tuple makes an ellipse (`rx` = horizontal radius, `ry` = depth radius) that keeps its shape while the items travel along it. Ignored by other variants. |
+| `repeat` | `number` | `2` | Number of times to clone the children. Minimum value is 2. |
+| `reverse` | `boolean` | `false` | Reverse animation direction |
+| `rotate` | `number` | `0` | In-plane rotation in degrees for the `isometric` variant — the `rotateZ` angle applied after `tilt`. Combine with `tilt` for a classic ¾ isometric (2.5D) look. Ignored by other variants. |
+| `skew` | `number` | `0` | Horizontal shear in degrees for the `isometric` variant — the `skewX` angle applied to the plane. Useful to dial in a sheared/isometric look. Ignored by other variants. |
+| `tilt` | `number` | `45` | Plane inclination in degrees — the `rotateX` angle. For `isometric` it tips the scroll plane back; for `circle` it is the viewing angle of the ring (how much it is seen from above). Ignored by the `default` variant. |
+| `variant` | `"default" \| "isometric" \| "circle"` | `'default'` | Display variant: `default` (2D scroll), `isometric` (2D scroll on a plane tilted in 3D space), or `circle` (children distributed around a rotating 3D ellipse ring). |
+| `vertical` | `MarqueeVertical` | `false` | Vertical layout. Accepts a boolean or a responsive breakpoint object, e.g. `{ base: true, lg: false }`. |
+
+## Styles API reference
+
+### Marquee Styles API reference
+
+**Marquee selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-Marquee-root` | Root element |
+| content | `.mantine-Marquee-content` | Default and isometric variants — the element that holds the repeated copies |
+| group | `.mantine-Marquee-group` | Default and isometric variants — one repeated copy of the children (the animated element) |
+| stage | `.mantine-Marquee-stage` | 3D variants — the viewport that establishes perspective |
+| plane | `.mantine-Marquee-plane` | Isometric variant — the tilted plane carrying the scroll loop |
+| tilt | `.mantine-Marquee-tilt` | Circle variant — the static wrapper holding the ring viewing tilt |
+| ring | `.mantine-Marquee-ring` | Circle variant — the rotating ellipse ring |
+| item | `.mantine-Marquee-item` | Circle variant — a single item positioned on the ring |
+
+**Marquee CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--marquee-animation-direction` | Animation direction |
+| root | `--marquee-duration` | Animation speed duration |
+| root | `--marquee-fade-edge-size` | Fade edge size — controls linear gradient extent and ellipse clearance |
+| root | `--marquee-fade-edge-size-x` | Fade edge horizontal size — controls left/right fade for rect mode and resolves from the first tuple value |
+| root | `--marquee-fade-edge-size-y` | Fade edge vertical size — controls top/bottom fade for rect mode and resolves from the second tuple value |
+| root | `--marquee-fade-color` | Fade edges color, resolved from fadeEdgeColor (theme key or CSS color); used only when fadeEdgeColor is set |
+| root | `--marquee-tilt` | Isometric variant — plane inclination (rotateX angle) |
+| root | `--marquee-perspective` | Isometric variant — CSS perspective applied to the 3D stage |
+| root | `--marquee-rotate` | Isometric variant — in-plane rotation (rotateZ angle) |
+| root | `--marquee-skew` | Isometric variant — horizontal shear (skewX angle) |
+| root | `--marquee-fade-angle` | Isometric variant — projected scroll-axis angle so the linear fade follows the rotated plane (computed) |
+| root | `--marquee-radius-x` | Circle variant — horizontal radius of the ring (px) |
+| root | `--marquee-radius-y` | Circle variant — depth radius of the ring (px) |
+| root | `--marquee-ring-min-height` | Circle variant — least height of the box: twice the depth radius, or 0px when `h` is set |
+
+## Upgrade guide
+
+This page collects the **breaking changes** and **migration steps** for each major version of `@gfazioli/mantine-marquee`. If you are starting a new project, you can skip this page: everything here is about updating existing code from an older version.
+
+New features that do not break anything are **not** listed here. See the [GitHub Releases](https://github.com/gfazioli/mantine-marquee/releases) page for the full changelog.
+
+## v5
+
+v5 makes `Marquee` a true drop-in for the `@mantine/core` Marquee: code written for core keeps its meaning after changing the import.
+
+### Breaking changes in v5
+
+- **`gap` tokens resolve through `theme.spacing`**, as in core, instead of the component's own scale. The default moves from `"xl"` to `"md"`, so a marquee without `gap` keeps its 16px with the default theme, and a theme with custom spacing now changes the marquee gap too. Numbers and CSS values (`gap={20}`, `gap="2rem"`) mean what they meant before.
+- **The `--marquee-gap-xs` … `--marquee-gap-xl` CSS variables are gone.** `--marquee-gap` still holds the resolved gap.
+- **`pauseOnHover` also pauses on keyboard focus**: while a link or button inside the marquee has `:focus-visible`, the loop stops. The pause is now pure CSS, and the hover area is the whole root, as in core.
+- **`unstyled` now also removes the scroll styles** of the element holding the copies and of each copy, because they are the `content` and `group` selectors of the Styles API now. An `unstyled` marquee no longer animates by itself.
+
+### Migration from v4 to v5
+
+Only a `gap` given as a token changes size. With the default theme:
+
+| v4 value | v4 size | v5 size of the same token | Keep the v4 size with |
+| --- | --- | --- | --- |
+| gap="xs" | 1px | 10px | gap={1} |
+| gap="sm" | 2px | 12px | gap={2} |
+| gap="md" | 4px | 16px | gap={4} |
+| gap="lg" | 8px | 20px | gap={8} |
+| gap="xl" | 16px | 32px | gap="md", or leave it out |
+| no gap | 16px | 16px | nothing to change |
+
+The same mapping applies to each breakpoint of a responsive `gap`:
+
+```tsx
+// v4
+<Marquee gap={{ base: 'xs', md: 'xl' }} />
+
+// v5, same sizes
+<Marquee gap={{ base: 1, md: 'md' }} />
+```
+
+Numbers are converted to `rem`, so `gap={4}` is 4px at the default scale. If you overrode `--marquee-gap-md` (or another token variable) through `vars` or `styles`, set `--marquee-gap` instead, or change `theme.spacing`.
