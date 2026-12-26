@@ -8019,6 +8019,7 @@ __metadata:
     "@mantine-tests/core": "npm:^2.1.0"
     "@mantine/core": "npm:9.9.2"
     "@mantine/hooks": "npm:9.9.2"
+    "@mdx-js/mdx": "npm:^3.0.0"
     "@rollup/plugin-node-resolve": "npm:^16.1.0"
     "@rollup/plugin-replace": "npm:^6.1.0"
     "@storybook/addon-themes": "npm:^10.6.11"
