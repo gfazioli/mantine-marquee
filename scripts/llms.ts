@@ -11,6 +11,7 @@
  */
 import { buildSync } from 'esbuild';
 import fs from 'fs-extra';
+import GithubSlugger from 'github-slugger';
 import signale from 'signale';
 import path from 'node:path';
 
@@ -33,7 +34,12 @@ interface MdxNode {
 interface Section {
   /** Unique in the file; for a heading of the docs page, its anchor there */
   id: string;
+  /** Where it comes from: the docs page, a table of the reference, the upgrade guide */
+  kind: 'page' | 'props' | 'styles' | 'upgrade';
+  /** The component a table of the reference is about */
+  component?: string;
   title: string;
+  /** 1 for the package, from 2 for everything else */
   depth: number;
   body: string;
 }
@@ -88,19 +94,8 @@ const fromHtml = (html: string) =>
 
 const code = (text: string) => `\`${text}\``;
 
-/** The anchors of remark-slug, which the docs page uses. */
-function slugger() {
-  const seen = new Map<string, number>();
-  return (title: string) => {
-    const slug = title
-      .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '')
-      .replace(/ /g, '-');
-    const times = seen.get(slug) ?? 0;
-    seen.set(slug, times + 1);
-    return times ? `${slug}-${times}` : slug;
-  };
-}
+/** What remark-slug makes the anchors of the docs page with: one for the file keeps ids unique. */
+const slugs = new GithubSlugger();
 
 /* ------------------------------------------------------------------ */
 /*  Props and Styles API                                                */
@@ -389,15 +384,20 @@ class PageRenderer {
     }
   }
 
-  sections(tree: MdxNode): Section[] {
-    const slug = slugger();
-    const sections: Section[] = [{ id: '', title: '', depth: 0, body: '' }];
+  sections(tree: MdxNode, kind: Section['kind']): Section[] {
+    const sections: Section[] = [{ id: '', kind, title: '', depth: 0, body: '' }];
     for (const node of tree.children || []) {
       const text = this.render(node).trim();
       if (node.type === 'heading') {
         const title = text.replace(/^#+\s*/, '').replace(/\s*#+$/, '');
         const plain = title.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '');
-        sections.push({ id: slug(plain), title: plain, depth: node.depth!, body: '' });
+        sections.push({
+          id: slugs.slug(plain),
+          kind,
+          title: plain,
+          depth: Math.max(2, node.depth!),
+          body: '',
+        });
       } else if (text) {
         const section = sections.at(-1)!;
         section.body += (section.body ? '\n\n' : '') + text;
@@ -414,7 +414,7 @@ const sectionsToMarkdown = (sections: Section[]) =>
     )
     .join('\n\n');
 
-async function readPage(file: string, homepage: string): Promise<Section[]> {
+async function readPage(file: string, homepage: string, kind: Section['kind']): Promise<Section[]> {
   const { createProcessor } = await import('@mdx-js/mdx');
   const source = fs.readFileSync(path.join(DOCS, file), 'utf-8');
   const tree = createProcessor({ format: 'mdx' }).parse(source) as unknown as MdxNode;
@@ -426,7 +426,7 @@ async function readPage(file: string, homepage: string): Promise<Section[]> {
   const scope = evaluatePage(
     /\bas demos\b/.test(statements) ? `${statements}\nexport { demos };` : statements
   );
-  return new PageRenderer(source, scope, homepage).sections(tree);
+  return new PageRenderer(source, scope, homepage).sections(tree, kind);
 }
 
 /* ------------------------------------------------------------------ */
@@ -459,19 +459,18 @@ async function writeLlms() {
     `export { PACKAGE_DATA } from './data';\nexport { STYLES_API_DATA } from './styles-api';`
   );
 
-  const page = await readPage('docs.mdx', docs);
+  // First: its ids are the anchors of the page, the later ones make way.
+  const page = await readPage('docs.mdx', docs, 'page');
   const upgrade = fs.existsSync(path.join(DOCS, 'migrations.mdx'))
-    ? await readPage('migrations.mdx', docs)
+    ? await readPage('migrations.mdx', docs, 'upgrade')
     : [];
   const name = mainComponent(PACKAGE.name, sectionsToMarkdown(page), Object.keys(docgen));
-  const styles = `import '${PACKAGE.name}/styles.css';`;
-  const component = `import { ${name} } from '${PACKAGE.name}';`;
 
   const facts = [
     `- Version: ${PACKAGE.version}`,
     `- Install: \`npm install ${PACKAGE.name}\``,
-    `- Import: \`${component}\``,
-    `- Styles, required once at the root of the application, after \`@mantine/core/styles.css\`: \`${styles}\``,
+    `- Import: \`import { ${name} } from '${PACKAGE.name}';\``,
+    `- Styles, required once at the root of the application, after \`@mantine/core/styles.css\`: \`import '${PACKAGE.name}/styles.css';\``,
     `- Requires: ${Object.entries(PACKAGE.peerDependencies)
       .map(([peer, range]) => `${peer} ${range}`)
       .join(', ')}`,
@@ -482,7 +481,8 @@ async function writeLlms() {
 
   const sections: Section[] = [
     {
-      id: slug,
+      id: slugs.slug(slug),
+      kind: 'page',
       title: PACKAGE.name,
       depth: 1,
       body: [`> ${PACKAGE_DATA.packageDescription}`, facts, introduction]
@@ -490,29 +490,32 @@ async function writeLlms() {
         .join('\n\n'),
     },
     ...page,
-    { id: 'props-reference', title: 'Props', depth: 2, body: '' },
+    { id: slugs.slug('Props reference'), kind: 'props', title: 'Props', depth: 2, body: '' },
     ...Object.entries(docgen).map(([key, data]) => ({
-      id: `props-${key.toLowerCase()}`,
+      id: slugs.slug(`Props ${key}`),
+      kind: 'props' as const,
+      component: key,
       title: `${key} props`,
       depth: 3,
       body: propsTable(data),
     })),
-    { id: 'styles-api-reference', title: 'Styles API reference', depth: 2, body: '' },
+    {
+      id: slugs.slug('Styles API reference'),
+      kind: 'styles',
+      title: 'Styles API reference',
+      depth: 2,
+      body: '',
+    },
     ...Object.entries(STYLES_API_DATA).map(([key, data]) => ({
-      id: `styles-api-${key.toLowerCase()}`,
+      id: slugs.slug(`Styles API ${key}`),
+      kind: 'styles' as const,
+      component: key,
       title: `${key} Styles API reference`,
       depth: 3,
       body: stylesApiTables(key, data),
     })),
     ...upgrade,
   ];
-  const repeated = sections.filter(
-    ({ id }, index) => sections.findIndex((s) => s.id === id) < index
-  );
-  if (repeated.length) {
-    warnings.push(`section ids used twice: ${repeated.map(({ id }) => id).join(', ')}`);
-  }
-
   const markdown = sectionsToMarkdown(sections);
   const publicDir = path.join(DOCS, 'public');
   fs.ensureDirSync(publicDir);
@@ -525,7 +528,6 @@ async function writeLlms() {
     description: PACKAGE_DATA.packageDescription,
     docs,
     repository: PACKAGE_DATA.repositoryUrl,
-    imports: { component, styles },
     sections,
   });
 
