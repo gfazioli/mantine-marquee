@@ -56,10 +56,12 @@ const warnings: string[] = [];
 /*  Small Markdown helpers                                              */
 /* ------------------------------------------------------------------ */
 
+/** A run of backticks longer than any in the text, so that the text cannot close its own fence. */
+const ticksFor = (text: string, least: number) =>
+  '`'.repeat(Math.max(least, ...(text.match(/`+/g) || []).map((run) => run.length + 1)));
+
 function fence(code: string, language: string, fileName?: string) {
-  const ticks = '`'.repeat(
-    Math.max(3, ...(code.match(/`{3,}/g) || []).map((run) => run.length + 1))
-  );
+  const ticks = ticksFor(code, 3);
   const title = fileName ? `\`${fileName}\`:\n\n` : '';
   return `${title}${ticks}${language}\n${code.trim()}\n${ticks}`;
 }
@@ -92,7 +94,11 @@ const fromHtml = (html: string) =>
     .replace(/<\/?(strong|b|em|i|br|p|ul|ol|li|kbd)\s*\/?>/g, ' ')
     .replace(/&(lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity]);
 
-const code = (text: string) => `\`${text}\``;
+function code(text: string) {
+  const ticks = ticksFor(text, 1);
+  const space = /^`|`$/.test(text) ? ' ' : '';
+  return `${ticks}${space}${text}${space}${ticks}`;
+}
 
 /** What remark-slug makes the anchors of the docs page with: one for the file keeps ids unique. */
 const slugs = new GithubSlugger();
@@ -101,9 +107,12 @@ const slugs = new GithubSlugger();
 /*  Props and Styles API                                                */
 /* ------------------------------------------------------------------ */
 
-/** The table of one component of docgen.json. */
-const propsTable = ({ props }: { props: Record<string, any> }) =>
-  table(
+/** The table of one component of docgen.json, which finds no props for a few of them. */
+function propsTable(component: string, { props }: { props: Record<string, any> }) {
+  if (!Object.keys(props).length) {
+    return `The props of \`${component}\` are not listed here: read its type in \`node_modules/${PACKAGE.name}/dist/types\`.`;
+  }
+  return table(
     ['Prop', 'Type', 'Default', 'Description'],
     Object.values(props).map((prop) => {
       const value = prop.defaultValue?.value ?? prop.defaultValue;
@@ -115,6 +124,7 @@ const propsTable = ({ props }: { props: Record<string, any> }) =>
       ];
     })
   );
+}
 
 function stylesApiTables(component: string, data: any) {
   const parts: string[] = [];
@@ -340,8 +350,10 @@ class PageRenderer {
       }
       case 'Tutorial':
         return `[${this.attribute(node, 'title')}](https://www.youtube.com/watch?v=${this.attribute(node, 'id')}): ${this.attribute(node, 'summary')}`;
-      case 'PropsTable':
-        return propsTable(this.attribute(node, 'data')[this.attribute(node, 'component')]);
+      case 'PropsTable': {
+        const component = this.attribute(node, 'component');
+        return propsTable(component, this.attribute(node, 'data')[component]);
+      }
       case 'Table':
         return this.table(node);
       // The comparison tables' own marks, defined at the top of each page.
@@ -358,7 +370,8 @@ class PageRenderer {
       default: {
         const inner = node.type === 'mdxJsxTextElement' ? this.children(node) : this.blocks(node);
         if (!inner) warnings.push(`<${node.name}> has nothing to show as text`);
-        return inner;
+        const link = inner && this.attribute(node, 'href');
+        return link ? `[${inner}](${new URL(link, this.homepage).href})` : inner;
       }
     }
   }
@@ -455,6 +468,8 @@ async function writeLlms() {
   const docgen: Record<string, any> = fs.readJsonSync(docgenPath);
   const slug = PACKAGE.repository.split('/').at(-1).replace('.git', '');
   const docs = `https://gfazioli.github.io/${slug}/`;
+  // As next.config.mjs does in the build: some demos write an address with these.
+  Object.assign(process.env, { NODE_ENV: 'production', DOCS_HOMEPAGE: docs });
   const { PACKAGE_DATA, STYLES_API_DATA } = evaluatePage(
     `export { PACKAGE_DATA } from './data';\nexport { STYLES_API_DATA } from './styles-api';`
   );
@@ -497,7 +512,7 @@ async function writeLlms() {
       component: key,
       title: `${key} props`,
       depth: 3,
-      body: propsTable(data),
+      body: propsTable(key, data),
     })),
     {
       id: slugs.slug('Styles API reference'),
