@@ -3,17 +3,8 @@ import { Box, Flex } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { ReactNode } from 'react';
 
-function Wrapper({
-  fadeEdges: fadeEdgesRaw,
-  fadeEdgesSize,
-  fadeEdgesSizeY,
-  vertical,
-  ...rest
-}: MarqueeProps & { fadeEdgesSizeY?: number }) {
+function Wrapper({ fadeEdges: fadeEdgesRaw, vertical, ...rest }: MarqueeProps) {
   const fadeEdges = String(fadeEdgesRaw) === 'false' ? false : fadeEdgesRaw;
-  const x = `${fadeEdgesSize}%`;
-  const y = `${fadeEdgesSizeY ?? fadeEdgesSize}%`;
-  const resolvedSize = fadeEdges === 'rect' ? [x, y] : x;
 
   function BoxComponent({ children, ...props }: { children: ReactNode; [key: string]: any }) {
     return (
@@ -29,7 +20,6 @@ function Wrapper({
         {...rest}
         vertical={vertical}
         fadeEdges={fadeEdges}
-        fadeEdgesSize={resolvedSize as any}
         w={vertical ? 200 : 'auto'}
         h={vertical ? 500 : 60}
       >
@@ -124,22 +114,11 @@ export const configurator: MantineDemo = {
     },
     { type: 'size', prop: 'gap', initialValue: 'sm', libraryValue: 'md' },
     {
-      type: 'number',
+      type: 'select',
       prop: 'fadeEdgesSize',
-      initialValue: 20,
-      libraryValue: 11,
-      min: 1,
-      max: 50,
-      step: 1,
-    },
-    {
-      type: 'number',
-      prop: 'fadeEdgesSizeY',
-      initialValue: 20,
-      libraryValue: 20,
-      min: 1,
-      max: 50,
-      step: 1,
+      data: ['5%', '11%', '15%', '20%', '30%', '40%', '50%'],
+      initialValue: '20%',
+      libraryValue: '__none__',
     },
   ],
 };

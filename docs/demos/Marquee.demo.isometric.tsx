@@ -3,13 +3,8 @@ import { Box, Flex } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 import { ReactNode } from 'react';
 
-function Wrapper({
-  fadeEdges: fadeEdgesRaw,
-  fadeEdgesSize,
-  ...rest
-}: MarqueeProps & { fadeEdgesSize?: number }) {
+function Wrapper({ fadeEdges: fadeEdgesRaw, ...rest }: MarqueeProps) {
   const fadeEdges = String(fadeEdgesRaw) === 'false' ? false : fadeEdgesRaw;
-  const resolvedSize = `${fadeEdgesSize}%`;
 
   function Card({ children, ...props }: { children: ReactNode; [key: string]: any }) {
     return (
@@ -21,14 +16,7 @@ function Wrapper({
 
   return (
     <Flex w="100%" h={360} align="center" justify="center">
-      <Marquee
-        {...rest}
-        variant="isometric"
-        fadeEdges={fadeEdges}
-        fadeEdgesSize={resolvedSize as any}
-        w="100%"
-        h={360}
-      >
+      <Marquee {...rest} variant="isometric" fadeEdges={fadeEdges} w="100%" h={360}>
         <Card bg="red">Hello World #1</Card>
         <Card bg="cyan">Hope you like it #2</Card>
         <Card bg="blue">Have a nice day #3</Card>
@@ -113,13 +101,11 @@ export const isometric: MantineDemo = {
       libraryValue: 'false',
     },
     {
-      type: 'number',
+      type: 'select',
       prop: 'fadeEdgesSize',
-      initialValue: 15,
-      libraryValue: 11,
-      min: 1,
-      max: 50,
-      step: 1,
+      data: ['5%', '11%', '15%', '20%', '30%', '40%', '50%'],
+      initialValue: '15%',
+      libraryValue: '__none__',
     },
     { prop: 'reverse', type: 'boolean', initialValue: false, libraryValue: false },
     { prop: 'pauseOnHover', type: 'boolean', initialValue: false, libraryValue: false },
