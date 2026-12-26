@@ -9,7 +9,7 @@
  *
  * The file is the same in every component repository: fix it in mantine-base-component and copy it.
  */
-import { buildSync } from 'esbuild';
+import { build, type BuildOptions } from 'esbuild';
 import fs from 'fs-extra';
 import GithubSlugger from 'github-slugger';
 import signale from 'signale';
@@ -107,6 +107,14 @@ const slugs = new GithubSlugger();
 /*  Props and Styles API                                                */
 /* ------------------------------------------------------------------ */
 
+/** A default as it is written in code; a function or an element is not one to show in a table. */
+function literal(value: unknown) {
+  const isPlain = value !== null && typeof value === 'object' && !('$$typeof' in value);
+  if (typeof value === 'string') return `'${value}'`;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return isPlain ? JSON.stringify(value) : '';
+}
+
 /** The table of one component of docgen.json, which finds no props for a few of them. */
 function propsTable(component: string, { props }: { props: Record<string, any> }) {
   if (!Object.keys(props).length) {
@@ -115,11 +123,12 @@ function propsTable(component: string, { props }: { props: Record<string, any> }
   return table(
     ['Prop', 'Type', 'Default', 'Description'],
     Object.values(props).map((prop) => {
-      const value = prop.defaultValue?.value ?? prop.defaultValue;
+      const written = prop.defaultValue?.value ?? prop.defaultValue;
+      const value = written ? String(written) : literal(defaultProps[component]?.[prop.name]);
       return [
         code(prop.name),
         code(prop.type.name),
-        prop.required ? 'required' : value ? code(String(value)) : '-',
+        prop.required ? 'required' : value ? code(value) : '-',
         fromHtml(prop.description || ''),
       ];
     })
@@ -139,7 +148,11 @@ function stylesApiTables(component: string, data: any) {
       `**${component} selectors**`,
       table(
         ['Selector', 'Static selector', 'Description'],
-        selectors.map(([name, text]) => [name, code(`.mantine-${component}-${name}`), text])
+        selectors.map(([name, text]) => [
+          name,
+          code(`.mantine-${data.name ?? component}-${name}`),
+          text,
+        ])
       )
     );
   }
@@ -209,13 +222,38 @@ function demoCode(name: string, demo: any) {
 /*  The MDX pages                                                       */
 /* ------------------------------------------------------------------ */
 
+/** The components' default props, by component, as the running package has them. */
+const defaultProps: Record<string, Record<string, unknown>> = {};
+Object.assign(globalThis, { llmsDefaultProps: defaultProps });
+
+/**
+ * Docgen only knows the defaults written in a comment. Every component keeps the real ones in a
+ * constant of its module: a line added to each module while it is bundled hands them over.
+ */
+const collectDefaultProps: NonNullable<BuildOptions['plugins']>[number] = {
+  name: 'collect-default-props',
+  setup: (bundler) =>
+    bundler.onLoad({ filter: /[\\/]package[\\/]src[\\/].*\.tsx$/ }, ({ path: file }) => {
+      const source = fs.readFileSync(file, 'utf-8');
+      const lines = [
+        ...source.matchAll(
+          /^(?:export )?const (\w*default\w*Props)\b(?:: Partial<(\w+)Props>)?/gim
+        ),
+      ].map(([, constant, type]) => {
+        const component = type?.replace(/(Base|Context)$/, '') || path.basename(file, '.tsx');
+        return `globalThis.llmsDefaultProps[${JSON.stringify(component)}] = ${constant};`;
+      });
+      return { contents: [source, ...lines].join('\n'), loader: 'tsx' };
+    }),
+};
+
 /**
  * Runs a page's own imports and exports, so that `data={demos.usage}` can be evaluated. Imports the
  * page only renders are never used here, so esbuild leaves them out.
  */
-function evaluatePage(statements: string): Record<string, any> {
+async function evaluatePage(statements: string): Promise<Record<string, any>> {
   const outfile = path.join(DOCS, 'node_modules/.cache/llms/page.cjs');
-  buildSync({
+  await build({
     stdin: { contents: statements, loader: 'tsx', resolveDir: DOCS },
     outfile,
     bundle: true,
@@ -232,6 +270,7 @@ function evaluatePage(statements: string): Record<string, any> {
       '.jpeg': 'empty',
       '.jpg': 'empty',
     },
+    plugins: [collectDefaultProps],
     logLevel: 'error',
   });
   delete require.cache[outfile];
@@ -436,7 +475,7 @@ async function readPage(file: string, homepage: string, kind: Section['kind']): 
     .map((node) => node.value)
     .join('\n');
   // The page's imports are not exported: `demos` is the one its expressions need.
-  const scope = evaluatePage(
+  const scope = await evaluatePage(
     /\bas demos\b/.test(statements) ? `${statements}\nexport { demos };` : statements
   );
   return new PageRenderer(source, scope, homepage).sections(tree, kind);
@@ -470,8 +509,13 @@ async function writeLlms() {
   const docs = `https://gfazioli.github.io/${slug}/`;
   // As next.config.mjs does in the build: some demos write an address with these.
   Object.assign(process.env, { NODE_ENV: 'production', DOCS_HOMEPAGE: docs });
-  const { PACKAGE_DATA, STYLES_API_DATA } = evaluatePage(
-    `export { PACKAGE_DATA } from './data';\nexport { STYLES_API_DATA } from './styles-api';`
+  const { PACKAGE_DATA, STYLES_API_DATA } = await evaluatePage(
+    [
+      `export { PACKAGE_DATA } from './data';`,
+      `export { STYLES_API_DATA } from './styles-api';`,
+      // The whole package, for its default props: the pages may use only some of its components.
+      `export * as components from '${PACKAGE.name}';`,
+    ].join('\n')
   );
 
   // First: its ids are the anchors of the page, the later ones make way.
