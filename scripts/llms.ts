@@ -1,8 +1,7 @@
 /**
- * Writes the documentation page as Markdown for coding agents, in two files served by the docs
- * site: `docs/public/llms.txt`, the whole page in one file, and `docs/public/llms.json`, the same
- * content split into sections, props and Styles API, which the hub (mantine-extensions) collects
- * for its own `/llms.txt` and MCP server.
+ * Writes the documentation as Markdown for coding agents, in two files served by the docs site:
+ * `docs/public/llms.txt`, all of it, and `docs/public/llms.json`, the same text cut at every
+ * heading, which the hub (mantine-extensions) collects for its own `/llms.txt` and MCP server.
  *
  * Everything comes from what the page already shows (`docs.mdx`, `migrations.mdx`, the demos,
  * `docgen.json`, `styles-api/`), so there is nothing to write twice. Runs with `docs:build`, after
@@ -32,7 +31,7 @@ interface MdxNode {
 }
 
 interface Section {
-  /** The heading's anchor on the docs page, empty for the text before the first heading */
+  /** Unique in the file; for a heading of the docs page, its anchor there */
   id: string;
   title: string;
   depth: number;
@@ -107,40 +106,19 @@ function slugger() {
 /*  Props and Styles API                                                */
 /* ------------------------------------------------------------------ */
 
-interface Prop {
-  name: string;
-  type: string;
-  default: string | null;
-  required: boolean;
-  description: string;
-}
-
-function readProps(docgen: Record<string, any>) {
-  return Object.fromEntries(
-    Object.entries(docgen).map(([component, { props }]) => [
-      component,
-      Object.values<any>(props).map((prop): Prop => ({
-        name: prop.name,
-        type: prop.type.name,
-        default: prop.defaultValue?.value ?? prop.defaultValue ?? null,
-        required: prop.required,
-        description: fromHtml(prop.description || '')
-          .replace(/\s+/g, ' ')
-          .trim(),
-      })),
-    ])
-  );
-}
-
-const propsTable = (props: Prop[]) =>
+/** The table of one component of docgen.json. */
+const propsTable = ({ props }: { props: Record<string, any> }) =>
   table(
     ['Prop', 'Type', 'Default', 'Description'],
-    props.map((prop) => [
-      code(prop.name),
-      code(prop.type),
-      prop.required ? 'required' : prop.default === null ? '-' : code(String(prop.default)),
-      prop.description,
-    ])
+    Object.values(props).map((prop) => {
+      const value = prop.defaultValue?.value ?? prop.defaultValue;
+      return [
+        code(prop.name),
+        code(prop.type.name),
+        prop.required ? 'required' : value ? code(String(value)) : '-',
+        fromHtml(prop.description || ''),
+      ];
+    })
   );
 
 function stylesApiTables(component: string, data: any) {
@@ -367,10 +345,8 @@ class PageRenderer {
       }
       case 'Tutorial':
         return `[${this.attribute(node, 'title')}](https://www.youtube.com/watch?v=${this.attribute(node, 'id')}): ${this.attribute(node, 'summary')}`;
-      case 'PropsTable': {
-        const component = this.attribute(node, 'component');
-        return propsTable(readProps(this.attribute(node, 'data'))[component]);
-      }
+      case 'PropsTable':
+        return propsTable(this.attribute(node, 'data')[this.attribute(node, 'component')]);
       case 'Table':
         return this.table(node);
       // The comparison tables' own marks, defined at the top of each page.
@@ -476,79 +452,86 @@ async function writeLlms() {
     throw new Error('docs/docgen.json not found: run `yarn docgen` first.');
   }
 
-  const pkg = PACKAGE;
-  const slug = pkg.repository.split('/').at(-1).replace('.git', '');
+  const docgen: Record<string, any> = fs.readJsonSync(docgenPath);
+  const slug = PACKAGE.repository.split('/').at(-1).replace('.git', '');
   const docs = `https://gfazioli.github.io/${slug}/`;
   const { PACKAGE_DATA, STYLES_API_DATA } = evaluatePage(
     `export { PACKAGE_DATA } from './data';\nexport { STYLES_API_DATA } from './styles-api';`
   );
 
-  const sections = await readPage('docs.mdx', docs);
+  const page = await readPage('docs.mdx', docs);
   const upgrade = fs.existsSync(path.join(DOCS, 'migrations.mdx'))
     ? await readPage('migrations.mdx', docs)
     : [];
-  const props = readProps(fs.readJsonSync(docgenPath));
-  const page = sectionsToMarkdown(sections);
-  const name = mainComponent(pkg.name, page, Object.keys(props));
+  const name = mainComponent(PACKAGE.name, sectionsToMarkdown(page), Object.keys(docgen));
+  const styles = `import '${PACKAGE.name}/styles.css';`;
+  const component = `import { ${name} } from '${PACKAGE.name}';`;
 
-  const imports = {
-    component: `import { ${name} } from '${pkg.name}';`,
-    styles: `import '${pkg.name}/styles.css';`,
-    stylesLayer: `import '${pkg.name}/styles.layer.css';`,
-  };
+  const facts = [
+    `- Version: ${PACKAGE.version}`,
+    `- Install: \`npm install ${PACKAGE.name}\``,
+    `- Import: \`${component}\``,
+    `- Styles, required once at the root of the application, after \`@mantine/core/styles.css\`: \`${styles}\``,
+    `- Requires: ${Object.entries(PACKAGE.peerDependencies)
+      .map(([peer, range]) => `${peer} ${range}`)
+      .join(', ')}`,
+    `- Documentation: ${docs}`,
+    `- Source: ${PACKAGE_DATA.repositoryUrl}`,
+  ].join('\n');
+  const introduction = page[0].title ? '' : page.shift()!.body;
 
-  const reference = [
-    '## Props',
-    ...Object.entries(props).map(
-      ([component, own]) => `### ${component} props\n\n${propsTable(own)}`
-    ),
-    '## Styles API reference',
-    ...Object.entries(STYLES_API_DATA).map(
-      ([component, data]) => `### ${component}\n\n${stylesApiTables(component, data)}`
-    ),
+  const sections: Section[] = [
+    {
+      id: slug,
+      title: PACKAGE.name,
+      depth: 1,
+      body: [`> ${PACKAGE_DATA.packageDescription}`, facts, introduction]
+        .filter(Boolean)
+        .join('\n\n'),
+    },
+    ...page,
+    { id: 'props-reference', title: 'Props', depth: 2, body: '' },
+    ...Object.entries(docgen).map(([key, data]) => ({
+      id: `props-${key.toLowerCase()}`,
+      title: `${key} props`,
+      depth: 3,
+      body: propsTable(data),
+    })),
+    { id: 'styles-api-reference', title: 'Styles API reference', depth: 2, body: '' },
+    ...Object.entries(STYLES_API_DATA).map(([key, data]) => ({
+      id: `styles-api-${key.toLowerCase()}`,
+      title: `${key} Styles API reference`,
+      depth: 3,
+      body: stylesApiTables(key, data),
+    })),
+    ...upgrade,
   ];
+  const repeated = sections.filter(
+    ({ id }, index) => sections.findIndex((s) => s.id === id) < index
+  );
+  if (repeated.length) {
+    warnings.push(`section ids used twice: ${repeated.map(({ id }) => id).join(', ')}`);
+  }
 
-  const markdown = [
-    `# ${pkg.name}`,
-    `> ${PACKAGE_DATA.packageDescription}`,
-    [
-      `- Version: ${pkg.version}`,
-      `- Install: \`npm install ${pkg.name}\``,
-      `- Import: \`${imports.component}\``,
-      `- Styles, required once at the root of the application, after \`@mantine/core/styles.css\`: \`${imports.styles}\``,
-      `- Requires: ${Object.entries(pkg.peerDependencies)
-        .map(([peer, range]) => `${peer} ${range}`)
-        .join(', ')}`,
-      `- Documentation: ${docs}`,
-      `- Source: ${PACKAGE_DATA.repositoryUrl}`,
-    ].join('\n'),
-    page,
-    ...reference,
-    ...(upgrade.length ? [sectionsToMarkdown(upgrade)] : []),
-  ].join('\n\n');
-
+  const markdown = sectionsToMarkdown(sections);
   const publicDir = path.join(DOCS, 'public');
   fs.ensureDirSync(publicDir);
   fs.writeFileSync(path.join(publicDir, 'llms.txt'), `${markdown}\n`);
   fs.writeJsonSync(path.join(publicDir, 'llms.json'), {
     slug,
     name,
-    package: pkg.name,
-    version: pkg.version,
+    package: PACKAGE.name,
+    version: PACKAGE.version,
     description: PACKAGE_DATA.packageDescription,
     docs,
     repository: PACKAGE_DATA.repositoryUrl,
-    peerDependencies: pkg.peerDependencies,
-    imports,
+    imports: { component, styles },
     sections,
-    upgrade,
-    props,
-    stylesApi: STYLES_API_DATA,
   });
 
   warnings.forEach((warning) => signale.warn(`llms: ${warning}`));
   signale.success(
-    `llms: ${sections.length} sections, ${Object.keys(props).length} components, ${Math.round(markdown.length / 1024)} KB`
+    `llms: ${sections.length} sections, ${Object.keys(docgen).length} components, ${Math.round(markdown.length / 1024)} KB`
   );
 }
 
