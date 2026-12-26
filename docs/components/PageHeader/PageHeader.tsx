@@ -62,7 +62,7 @@ export function PageHeader({ data }: PageHeaderProps) {
             Edit this page
           </PageHeaderLink>
           <PageHeaderLink
-            label="For AI agents"
+            label="AI agents"
             icon={<IconRobot size={18} stroke={1.5} />}
             link="llms.txt"
           >
