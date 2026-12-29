@@ -222,6 +222,14 @@ export interface MarqueeBaseProps {
   pauseOnHover?: boolean;
 
   /**
+   * Whether the marquee is animating. `false` pauses every variant at the
+   * current frame through `--marquee-play-state` (CSS-driven). Combines with
+   * `pauseOnHover`, focus pausing and reduced motion.
+   * @default true
+   */
+  playing?: boolean;
+
+  /**
    * Animation speed/duration in seconds. Minimum value is 0.1.
    * Note: `@mantine/core` Marquee measures `duration` in milliseconds — here it
    * is in seconds (core `duration={100000}` ≈ `duration={100}`).
@@ -326,6 +334,7 @@ export const defaultProps: Partial<MarqueeProps> = {
   repeat: 2,
   vertical: false,
   pauseOnHover: false,
+  playing: true,
   duration: 20,
   fadeEdges: false,
   fadeEdgesSize: 'xs',
@@ -406,6 +415,7 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
     repeat,
     vertical,
     pauseOnHover,
+    playing,
     duration,
     fadeEdges,
     fadeEdgesSize,
@@ -578,6 +588,7 @@ export const Marquee = factory<MarqueeFactory>((_props) => {
       data-orientation={resolvedVertical ? 'vertical' : 'horizontal'}
       data-reverse={reverse || undefined}
       data-pause-on-hover={pauseOnHover || undefined}
+      data-paused={playing === false || undefined}
       data-ellipse={isEllipse || undefined}
     >
       {variant === 'isometric' ? (

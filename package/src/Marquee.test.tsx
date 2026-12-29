@@ -761,6 +761,35 @@ describe('Marquee', () => {
       expect(typeof Marquee.varsResolver).toBe('function');
     });
   });
+  describe('playing prop (#67)', () => {
+    it.each(['default', 'isometric', 'circle'] as const)(
+      'sets data-paused when playing={false} for variant=%s',
+      (variant) => {
+        const { container } = render(
+          <Marquee playing={false} variant={variant}>
+            <div>A</div>
+            <div>B</div>
+          </Marquee>
+        );
+        expect(container.querySelector('[data-paused]')).not.toBeNull();
+      }
+    );
+
+    it('does not set data-paused when playing is true/omitted', () => {
+      const { container, rerender } = render(
+        <Marquee>
+          <div>A</div>
+        </Marquee>
+      );
+      expect(container.querySelector('[data-paused]')).toBeNull();
+      rerender(
+        <Marquee playing>
+          <div>A</div>
+        </Marquee>
+      );
+      expect(container.querySelector('[data-paused]')).toBeNull();
+    });
+  });
 });
 
 /**

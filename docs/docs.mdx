@@ -202,6 +202,12 @@ as `p={4}`, when its items are links or buttons with nothing around them.
 
 <Demo data={demos.pauseOnHover} />
 
+### Pause and play from code
+
+`playing` (default `true`) pauses every variant at the current frame when set to `false`, and sets `data-paused` on the root. Use it for a visible Pause control (WCAG 2.2.2). It combines with `pauseOnHover` and reduced motion.
+
+<Demo data={demos.playing} />
+
 ## Isometric variant
 
 Set `variant="isometric"` to lay the marquee on a plane tilted back in 3D space — content scrolls

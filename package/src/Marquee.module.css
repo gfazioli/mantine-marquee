@@ -42,6 +42,11 @@
   --marquee-play-state: paused;
 }
 
+/* Pause from code via the playing prop (WCAG 2.2.2), every variant */
+.root[data-paused] {
+  --marquee-play-state: paused;
+}
+
 /* Keyboard focus can land only in the first copy (the others are out of the
    Tab order), and the loop may have carried that copy out of view: the copies
    go back to where they start, which shows the focused link. One further along
