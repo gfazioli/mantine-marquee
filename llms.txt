@@ -2,7 +2,7 @@
 
 > Mantine component for seamless, GPU-accelerated infinite-scrolling loops — a drop-in superset of the core Marquee with responsive props, masked or colored fade edges, a keyboard-focus pause, and 3D isometric and circle variants.
 
-- Version: 5.0.14
+- Version: 5.0.15
 - Install: `npm install @gfazioli/mantine-marquee`
 - Import: `import { Marquee } from '@gfazioli/mantine-marquee';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-marquee/styles.css';`
